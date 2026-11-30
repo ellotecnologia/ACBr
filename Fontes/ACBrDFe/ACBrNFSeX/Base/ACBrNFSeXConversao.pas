@@ -413,11 +413,12 @@ const
 
 type
   TmdPrestacao = (mpDesconhecido, mpTransfronteirico, mpConsumoBrasil,
-                  mpMovimentoTempPessoasFisicas, mpConsumoExterior, mpNenhum);
+                  mpMovimentoTempPessoasFisicas, mpConsumoExterior,
+                  mpConsumoConcomitante, mpNenhum);
 
 const
   TmdPrestacaoArrayStrings: array[TmdPrestacao] of string = ('0', '1', '2',
-    '3', '4', '');
+    '3', '4', '5', '');
 
 type
   TvincPrest = (vpSemVinculo, vpControlada, vpControladora, vpColigada,
@@ -644,10 +645,10 @@ const
   TLayoutNFSeArrayStrings: array[TLayoutNFSe] of string = ('0', '1', '2');
 
 type
-  TNaoNIF = (tnnNaoInformado, tnnDispensado, tnnNaoExigencia);
+  TNaoNIF = (tnnNaoInformado, tnnDispensado, tnnNaoExigencia, tnnNenhum);
 
 const
-  TNaoNIFArrayStrings: array[TNaoNIF] of string = ('0', '1', '2');
+  TNaoNIFArrayStrings: array[TNaoNIF] of string = ('0', '1', '2', '');
 
 type
   TLocalPrestacao = (lpMunicipio, lpForaMunicipio);
@@ -13455,17 +13456,19 @@ end;
 function mdPrestacaoToStr(const t: TmdPrestacao): string;
 begin
   result := EnumeradoToStr(t,
-                           ['0', '1', '2', '3', '4', ''],
+                           ['0', '1', '2', '3', '4', '5', ''],
                            [mpDesconhecido, mpTransfronteirico, mpConsumoBrasil,
-                             mpMovimentoTempPessoasFisicas, mpConsumoExterior, mpNenhum]);
+                             mpMovimentoTempPessoasFisicas, mpConsumoExterior,
+                             mpConsumoConcomitante, mpNenhum]);
 end;
 
 function StrTomdPrestacao(out ok: Boolean; const s: string): TmdPrestacao;
 begin
   result := StrToEnumerado(ok, s,
-                           ['0', '1', '2', '3', '4', ''],
+                           ['0', '1', '2', '3', '4', '5', ''],
                            [mpDesconhecido, mpTransfronteirico, mpConsumoBrasil,
-                             mpMovimentoTempPessoasFisicas, mpConsumoExterior, mpNenhum]);
+                             mpMovimentoTempPessoasFisicas, mpConsumoExterior,
+                             mpConsumoConcomitante, mpNenhum]);
 end;
 
 function vincPrestToStr(const t: TvincPrest): string;
@@ -13959,14 +13962,16 @@ end;
 function StrToNaoNIF(out ok: boolean; const s: string): TNaoNIF;
 begin
   Result := StrToEnumerado(OK, s,
-                           ['0', '1', '2'],
-                           [tnnNaoInformado, tnnDispensado, tnnNaoExigencia]);
+                           ['0', '1', '2', ''],
+                           [tnnNaoInformado, tnnDispensado, tnnNaoExigencia,
+                            tnnNenhum]);
 end;
 
 function NaoNIFToStr(const t: TNaoNIF): string;
 begin
-  Result := EnumeradoToStr(t, ['0', '1', '2'],
-                           [tnnNaoInformado, tnnDispensado, tnnNaoExigencia]);
+  Result := EnumeradoToStr(t, ['0', '1', '2', ''],
+                           [tnnNaoInformado, tnnDispensado, tnnNaoExigencia,
+                            tnnNenhum]);
 end;
 
 function CodIBGEPaisToSiglaISO2(t: Integer): string;
