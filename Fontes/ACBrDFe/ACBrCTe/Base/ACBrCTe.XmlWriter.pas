@@ -57,6 +57,7 @@ type
     FPathArquivoMunicipios: string;
     FValidarInscricoes: boolean;
     FValidarListaServicos: boolean;
+    FGerargIBSCBSEgTribSN: TGerargIBSCBSEgTribSN;
 
   public
     property AjustarTagNro: boolean read FAjustarTagNro write FAjustarTagNro;
@@ -66,6 +67,7 @@ type
     property PathArquivoMunicipios: string read FPathArquivoMunicipios write FPathArquivoMunicipios;
     property ValidarInscricoes: boolean read FValidarInscricoes write FValidarInscricoes;
     property ValidarListaServicos: boolean read FValidarListaServicos write FValidarListaServicos;
+    property GerargIBSCBSEgTribSN: TGerargIBSCBSEgTribSN read FGerargIBSCBSEgTribSN write FGerargIBSCBSEgTribSN;
   end;
 
   TCTeXmlWriter = class(TDFeRTCXmlWriter)
@@ -295,6 +297,7 @@ begin
   Opcoes.GerarTagAssinatura := TACBrTagAssinatura(taSomenteSeAssinada);
   Opcoes.ValidarInscricoes := False;
   Opcoes.ValidarListaServicos := False;
+  Opcoes.FGerargIBSCBSEgTribSN := fggSomentegIBSCBS;
 
   FCTe := AOwner;
 end;
@@ -622,8 +625,12 @@ begin
                                                  CTe.Ide.verProc, DSC_VERPROC));
 
   if (VersaoDF >= ve300) and (ModeloDF = moCTe) and (CTe.ide.indGlobalizado = tiSim) then
+  begin
     Result.AppendChild(AddNode(tcStr, '#020', 'indGlobalizado', 1, 1, 1,
                   TindicadorToStr(CTe.Ide.indGlobalizado), DSC_INDGLOBALIZADO));
+
+    wAlerta('#20', 'indGlobalizado', DSC_INDGLOBALIZADO, 'A NT 2026.004 v1.02 eliminou o CTe Globalizado, altere o valor para tiNao');
+  end;
 
   if (VersaoDF < ve300) then
   begin
@@ -4198,6 +4205,9 @@ begin
   Result.AppendChild(AddNode(tcDat, '#04', 'dFim', 10, 10, 1,
                                                           duto.dFim, DSC_DFIM));
 
+  Result.AppendChild(AddNode(tcDat, '#10', 'dRefPgto', 10, 10, 0,
+                                                          duto.dRefPgto, DSC_DREF));
+
   Result.AppendChild(AddNode(tcStr, '#05', 'classDuto', 1, 1, 0,
                                 classDutoToStr(duto.classDuto), DSC_CLASSDUTO));
 
@@ -4536,8 +4546,51 @@ begin
   end;
 
   tpNFDebito := ACBrDFe.Conversao.tdNenhum;
+  NrOcorrgIBSTot := 1;
+  NrOcorrgCBSTot := 1;
+
+  case TCTeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN of
+    fggNunca:
+      begin
+        GerargIBSCBS := False;
+        GerargIBSSN := False;
+        GerargCBSSN := False;
+      end;
+    fggSempre:
+      begin
+        GerargIBSCBS := True;
+        GerargIBSSN := True;
+        GerargCBSSN := True;
+      end;
+    fggSomentegIBSCBS:
+      begin
+        GerargIBSCBS := True;
+        GerargIBSSN := False;
+        GerargCBSSN := False;
+      end;
+  else
+    begin
+      GerargIBSCBS := not ((CTe.Emit.CRT in [crtSimplesNacional]) and
+                           (CTe.Emit.tpRegimeIBSCBS = trNenhum));
+
+      GerargIBSSN :=
+        ((CTe.Emit.CRT = crtSimplesNacional) and
+         (CTe.Emit.tpRegimeIBSCBS = trNenhum)) or
+        ((CTe.Emit.CRT = crtRegimeNormal) and
+         (CTe.Emit.tpRegimeIBSCBS = trNormalPendenteCRT1SemRegimeRegular));
+
+      GerargCBSSN :=
+        ((CTe.Emit.CRT in [crtSimplesNacional, crtSimplesExcessoReceita]) and
+         (CTe.Emit.tpRegimeIBSCBS = trNenhum)) or
+        ((CTe.Emit.CRT = crtRegimeNormal) and
+         (CTe.Emit.tpRegimeIBSCBS in [trNormalPendenteCRT1SemRegimeRegular,
+                                      trNormalPendenteCRT2SemRegimeRegular]));
+    end;
+  end;
 
   ListaDeAlertas.Clear;
+  if (TCTeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN in [fggNunca, fggSempre])then
+    ListaDeAlertas.Add('GerargIBSCBSEgTribSN: os valores fggNunca e fggSempre estão obsoletos. Use fggPelasRegrasNT ou fggSomentegIBSCBS');
 
   {
     Os campos abaixo tem que ser os mesmos da configuração

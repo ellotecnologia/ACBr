@@ -44,6 +44,43 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+18/12/2026
+-- ACBrCTeConhecimentos --
+Tarefa: ACBR-10502
+[-] Ao ler um INI sem tpAmb, o CT-e passa a assumir o ambiente definido na configuração. Antes gerava a exceção "Valor string inválido para TACBrTipoAmbiente: 0" em Produção e usava Produção quando configurado em Homologação.
+   Por: Elton Barbosa
+
+11/12/2026
+-- Diversos --
+Tarefa: ACBR-10367
+[+] Adicionado suporte à NT 2026.004 v1.02.
+[+] Adicionado o campo de data de referência do pagamento (dRefPgto) no modal dutoviário.
+[+] Adicionado o evento 211110 - Apropriação de Crédito Presumido.
+[+] Adicionado o evento 211111 - Estorno da Apropriação do Crédito Presumido.
+[*] Os eventos de Apropriação e de Estorno da Apropriação do Crédito Presumido passam a ser enviados exclusivamente para a SVRS, conforme a NT.
+[*] Gerado alerta quando o indicador de CT-e Globalizado é informado, pois a NT eliminou o CT-e Globalizado.
+[-] Corrigida a identificação do schema dos eventos de Vínculo de Pagamento e de Cancelamento do Vínculo de Pagamento.    
+  Por: Diego Folieni
+  Veja: https://www.projetoacbr.com.br/forum/topic/96349-publicada-nota-t%C3%A9cnica-adicionando-novo-evento-e-eliminando-o-ct-e-globalizado-nt2026004-v102/
+
+03/12/2026
+-- ACBrCTeXmlWriter, ACBrCTeConfiguracoes --
+[+] Ajuste configuração para considerar o novo valor fggSomentegIBSCBS para a propriedade GerargIBSCBSEgTribSN.
+  Por: Diego Folieni
+
+02/12/2026
+-- ACBrCTeConfiguracoes/ACBrCTe.XmlWriter --
+[*] Alterado o valor padrão da propriedade GerargIBSCBSEgTribSN de fggSempre para
+    fggPelasRegrasNT.
+  Por: Italo Giurizzato Junior
+
+01/12/2026
+-- ACBrCTeConfiguracoes/ACBrCTeConhecimentos/ACBrCTe.XmlWriter --
+[*] Acrescentado nas propriedades de configuração Geral a propriedade GerarGIBSCBSEgTribSN e 
+    o seu uso para definir se os grupos gIBSCBS e gTribSN vão ser sempre gerados ou não ou
+    se deve ser aplicado as Regras da NT 2026/005.
+  Por: Italo Giurizzato Junior/Diego Foliei
+
 25/11/2026
 -- ACBrCTe.IniReader/ACBrCTe.IniWriter --
 [*] ACBr-9224: Alteração visando tanto a leitura quanto a escrita de uma lista de

@@ -54,6 +54,7 @@ uses
   RLReport,
   RLBarcode,
   ACBrNFeDANFeRTC,
+  ACBrNFeReportData,
   ACBrNFeDANFeRLRTC;
 
 type
@@ -217,6 +218,8 @@ type
     rllEntregaUF: TRLLabel;
     rlbFatura: TRLBand;
     rllSecFatura: TRLLabel;
+    rlbPagamento: TRLBand;
+    rllSecPagamento: TRLLabel;
     rlbTotalNota: TRLBand;
     rllSecTotalNota: TRLLabel;
     rlpTotProdutos: TRLPanel;
@@ -494,6 +497,7 @@ type
     FLarguraBase: Integer;
     FLarguraAliq: Integer;
     FLarguraVal: Integer;
+    FItensImpressos: Boolean;
 
     procedure InicializarDados;
     procedure MapearTributosItem;
@@ -505,6 +509,7 @@ type
     procedure DefinirRetirada;
     procedure DefinirEntrega;
     procedure DefinirFatura;
+    procedure DefinirPagamento;
     procedure DefinirTotais;
     procedure DefinirISSQN;
     procedure DefinirTransporte;
@@ -518,6 +523,10 @@ type
       const ATitulo, AValor: String): TRLPanel;
     procedure DefinirTributo(ARotulo, AValor: TRLLabel; ALargura: Integer;
       const ATributo: TACBrNFeDANFeRTCTributo; AAliquota: Boolean);
+    procedure DefinirTributoTexto(ARotulo, AValor: TRLLabel; ALargura: Integer;
+      const ARotuloTexto, AValorTexto: String);
+    procedure DefinirTributosMono(const ARotuloBase: String;
+      const AMono: TACBrNFeReportDataItemMono);
   end;
 
 implementation
@@ -538,6 +547,7 @@ uses
   ACBrDFe.Conversao,
   ACBrNFe,
   ACBrNFe.Classes,
+  ACBrNFe.Conversao,
   pcnConversaoNFe;
 
 {$IfNDef FPC}
@@ -549,7 +559,7 @@ uses
 const
   cAlturaCelula = 24;
   cTopoCelulas = 15;
-  cAlturaLinhaVolume = 12;
+  cEspacoEntreLinhasVolume = 3;
   cAlturaMinimaItem = 38;
 
 { TfrlDANFeRLRetratoRTC }
@@ -576,7 +586,10 @@ begin
   rlbDadosAdicionais.Visible := (RLNFe.PageNumber = 1);
 
   if (RLNFe.PageNumber > 1) then
+  begin
     rllSecItens.Caption := ACBrStr(' CONTINUAÇÃO DOS DADOS DOS PRODUTOS / SERVIÇOS');
+    rlbCabecalhoItens.Visible := not FItensImpressos;
+  end;
 end;
 
 procedure TfrlDANFeRLRetratoRTC.rlbDadosAdicionaisBeforePrint(Sender: TObject;
@@ -602,12 +615,17 @@ begin
   FNumItem := RecNo - 1;
   EOF := (RecNo > fpRTC.QuantidadeItens);
   RecordAction := raUseIt;
+  if EOF then
+    FItensImpressos := True;
 end;
 
 procedure TfrlDANFeRLRetratoRTC.rlbItemBeforePrint(Sender: TObject; var PrintIt: Boolean);
 var
   LDet: TDetCollectionItem;
   LItem: TACBrNFeDANFeRTCItem;
+  LMono: TACBrNFeReportDataItemMono;
+  LIS: TACBrNFeReportDataItemIS;
+  LValores: TACBrNFeReportDataItem;
   LInfAd, LUnidade, LQuantidade, LValorUnitario: String;
   LTopo, L, C: Integer;
 begin
@@ -625,6 +643,12 @@ begin
   if (Copy(LInfAd, 1, 2) = '- ') then
     LInfAd := Trim(Copy(LInfAd, 3, MaxInt));
 
+  // NT 2026.010 item 4.5: o Ad Rem identifica a unidade tributável
+  LIS := fpReportData.ItemIS(FNumItem);
+  if LIS.AdRem then
+    LInfAd := Trim(LInfAd + sLineBreak + '[IS Ad Rem ' + fpDANFe.FormatarQuantidade(LIS.qTrib) +
+      ' ' + LIS.uTrib + ' x ' + FormatFloatBr(LIS.adRemIS, ',0.00##') + ']');
+
   rlmInfAdProd.Lines.Text := LInfAd;
   rlmInfAdProd.Visible := (LInfAd <> '');
   rlmInfAdProd.Top := rlmXProd.Top + rlmXProd.Height;
@@ -640,12 +664,14 @@ begin
   rllCST.Caption := 'CST.....' + LItem.CST;
   rllCFOP.Caption := 'CFOP..' + LItem.CFOP;
 
+  LValores := fpReportData.Item(FNumItem);
+
   case fpDANFe.ImprimeValor of
     iuTributavel:
       begin
         LUnidade := LDet.Prod.uTrib;
         LQuantidade := fpDANFe.FormatarQuantidade(LDet.Prod.qTrib);
-        LValorUnitario := fpDANFe.FormatarValorUnitario(LDet.Prod.vUnTrib);
+        LValorUnitario := fpDANFe.FormatarValorUnitario(fpReportData.ValorUnitarioTributavel(FNumItem));
       end;
 
     iuComercialETributavel:
@@ -653,24 +679,25 @@ begin
       begin
         LUnidade := fpDANFe.ManterUnidades(LDet.Prod.uCom, LDet.Prod.uTrib);
         LQuantidade := fpDANFe.ManterQuantidades(LDet.Prod.qCom, LDet.Prod.qTrib);
-        LValorUnitario := fpDANFe.ManterValoresUnitarios(LDet.Prod.vUnCom, LDet.Prod.vUnTrib);
+        LValorUnitario := fpDANFe.ManterValoresUnitarios(LValores.ValorUnitario,
+          fpReportData.ValorUnitarioTributavel(FNumItem));
       end
       else
       begin
         LUnidade := LDet.Prod.uCom;
         LQuantidade := fpDANFe.FormatarQuantidade(LDet.Prod.qCom);
-        LValorUnitario := fpDANFe.FormatarValorUnitario(LDet.Prod.vUnCom);
+        LValorUnitario := fpDANFe.FormatarValorUnitario(LValores.ValorUnitario);
       end;
   else
     LUnidade := LDet.Prod.uCom;
     LQuantidade := fpDANFe.FormatarQuantidade(LDet.Prod.qCom);
-    LValorUnitario := fpDANFe.FormatarValorUnitario(LDet.Prod.vUnCom);
+    LValorUnitario := fpDANFe.FormatarValorUnitario(LValores.ValorUnitario);
   end;
 
   rlmQuantidade.Lines.Text := LQuantidade + sLineBreak + '[' +
     StringReplace(Trim(LUnidade), sLineBreak, ']' + sLineBreak + '[', [rfReplaceAll]) + ']';
   rlmValorUnitario.Lines.Text := LValorUnitario;
-  rllValorTotal.Caption := fpRTC.FormatarValor(LDet.Prod.vProd);
+  rllValorTotal.Caption := fpRTC.FormatarValor(LValores.ValorTotal);
 
   for L := 0 to 3 do
     DefinirTributo(FBaseRotulo[L], FBaseValor[L], FLarguraBase, LItem.Bases[L], False);
@@ -683,6 +710,18 @@ begin
       DefinirTributo(FValRotulo[L, C], FValValor[L, C], FLarguraVal,
         LItem.Valores[L, C], False);
     end;
+
+  LMono := fpReportData.ItemMonofasico(FNumItem);
+  if LMono.Monofasico then
+    DefinirTributosMono(LItem.Bases[1].Rotulo, LMono);
+
+  if LIS.ColunasAdRem then
+  begin
+    DefinirTributoTexto(FBaseRotulo[2], FBaseValor[2], FLarguraBase, LItem.Bases[2].Rotulo,
+      fpDANFe.FormatarQuantidade(LIS.qTrib));
+    DefinirTributoTexto(FAliqRotulo[2, 1], FAliqValor[2, 1], FLarguraAliq,
+      LItem.Aliquotas[2, 1].Rotulo, FormatFloatBr(LIS.adRemIS, ',0.00##'));
+  end;
 
   rlbItem.Height := Max(cAlturaMinimaItem,
     Max(rllClassificacao.Top + rllClassificacao.Height + 1,
@@ -703,6 +742,8 @@ begin
   DefinirRetirada;
   DefinirEntrega;
   DefinirFatura;
+  DefinirPagamento;
+  AjustarFontes;
   DefinirTotais;
   DefinirISSQN;
   DefinirTransporte;
@@ -1048,6 +1089,7 @@ begin
 
   LValor := TRLLabel.Create(Self);
   LValor.Parent := Result;
+  LValor.Tag := 703;
   LValor.AutoSize := False;
   LValor.SetBounds(3, 10, AWidth - 6, 13);
   LValor.ParentFont := False;
@@ -1062,27 +1104,33 @@ const
   cPorLinha = 3;
   cLarguraGrupo = 246;
 var
-  I, LLeft, LTop, LTopoDup: Integer;
+  I, LLeft, LTop, LTopoDup, LQtdDup: Integer;
   LDup: TDupCollectionItem;
-  LExibeFat: Boolean;
+  LExibeFat, LExibeDup: Boolean;
 begin
   // Quadro FATURA / DUPLICATAS (NT 2026.010 - quadro facultativo, grupo cobr - Y01).
-  // - Linha "DADOS DA FATURA": impressa quando cobr/fat/nFat estiver preenchido,
-  //   mesma regra do DANFE clássico (rlbFaturaReal), inclusive em venda à vista
-  //   sem duplicatas.
-  // - Duplicatas: 3 por linha, conforme o modelo da NT, sem limite de quantidade.
-  // - O quadro todo é controlado por ExibeCampoFatura; ExibeCampoDuplicata não é
-  //   considerado aqui.
+  // - Linha "DADOS DA FATURA": impressa quando cobr/fat/nFat estiver preenchido e
+  //   ExibeCampoFatura = True, mesma regra do DANFE clássico (rlbFaturaReal),
+  //   inclusive em venda à vista sem duplicatas.
+  // - Duplicatas: impressas quando ExibeCampoDuplicata = True, mesma regra do
+  //   DANFE clássico (rlbFatura); 3 por linha, conforme o modelo da NT, sem
+  //   limite de quantidade.
+  // - O quadro é impresso quando houver fatura ou duplicatas a exibir.
   // - Diferente das demais bandas, as células desta banda são criadas em tempo de
   //   execução (CriarCelula) e não desenhadas no form: a quantidade de duplicatas
   //   é variável e rlbFatura é btTitle, então não é possível usar TRLSubDetail
   //   (subdetalhes são impressos após todas as bandas de título). No form fica
   //   apenas o título rllSecFatura.
-  LExibeFat := NaoEstaVazio(fpNFe.Cobr.Fat.nFat);
-  rlbFatura.Visible := (fpRTC.ExibeFatura or LExibeFat) and fpDANFe.ExibeCampoFatura;
+  LExibeFat := NaoEstaVazio(fpNFe.Cobr.Fat.nFat) and fpDANFe.ExibeCampoFatura;
+  LExibeDup := fpRTC.ExibeFatura and fpDANFe.ExibeCampoDuplicata;
+  rlbFatura.Visible := LExibeFat or LExibeDup;
 
   if not rlbFatura.Visible then
     Exit;
+
+  LQtdDup := 0;
+  if LExibeDup then
+    LQtdDup := fpNFe.Cobr.Dup.Count;
 
   LTopoDup := cTopoCelulas;
   if LExibeFat then
@@ -1094,7 +1142,7 @@ begin
     LTopoDup := cTopoCelulas + (cAlturaCelula - 1);
   end;
 
-  for I := 0 to (fpNFe.Cobr.Dup.Count - 1) do
+  for I := 0 to (LQtdDup - 1) do
   begin
     LDup := fpNFe.Cobr.Dup.Items[I];
     LLeft := (I mod cPorLinha) * cLarguraGrupo;
@@ -1109,12 +1157,50 @@ begin
   end;
 
   rlbFatura.Height := LTopoDup +
-    ((fpNFe.Cobr.Dup.Count + cPorLinha - 1) div cPorLinha) * (cAlturaCelula - 1) + 1;
+    ((LQtdDup + cPorLinha - 1) div cPorLinha) * (cAlturaCelula - 1) + 1;
+end;
+
+procedure TfrlDANFeRLRetratoRTC.DefinirPagamento;
+const
+  cPorLinha = 3;
+  cLarguraGrupo = 246;
+var
+  I, LLeft, LTop: Integer;
+  LPag: TpagCollectionItem;
+begin
+  // segue a propriedade ExibeCampoDePagamento, mesma regra do DANFE clássico
+  // (rlbPagamentoReal): impresso somente com eipQuadro e quando houver pagamentos.
+  // Com eipAdicionais os pagamentos continuam nos Dados Adicionais.
+  // As células são criadas em tempo de execução (CriarCelula), como em
+  // DefinirFatura: 3 por linha, mesma grade das duplicatas, sem limite de quantidade.
+  rlbPagamento.Visible := (fpDANFe.ExibeCampoDePagamento = ACBrNFe.Conversao.eipQuadro) and
+    (fpNFe.pag.Count > 0);
+
+  if not rlbPagamento.Visible then
+    Exit;
+
+  for I := 0 to (fpNFe.pag.Count - 1) do
+  begin
+    LPag := fpNFe.pag.Items[I];
+    LLeft := (I mod cPorLinha) * cLarguraGrupo;
+    LTop := cTopoCelulas + (I div cPorLinha) * (cAlturaCelula - 1);
+
+    CriarCelula(rlbPagamento, LLeft, LTop, 167, 'FORMA DE PAGAMENTO',
+      ACBrStr(ACBrNFe.Conversao.FormaPagamentoToDescricao(LPag.tPag, LPag.xPag)));
+    if ((I mod cPorLinha) = (cPorLinha - 1)) then
+      CriarCelula(rlbPagamento, LLeft + 166, LTop, (rllSecPagamento.Left + rllSecPagamento.Width) - (LLeft + 166), 'VALOR', fpRTC.FormatarValor(LPag.vPag))
+    else
+      CriarCelula(rlbPagamento, LLeft + 166, LTop, 81, 'VALOR', fpRTC.FormatarValor(LPag.vPag));
+  end;
+
+  rlbPagamento.Height := cTopoCelulas +
+    ((fpNFe.pag.Count + cPorLinha - 1) div cPorLinha) * (cAlturaCelula - 1) + 1;
 end;
 
 procedure TfrlDANFeRLRetratoRTC.DefinirTotais;
 var
   LNota: TACBrNFeDANFeRTCTotalNota;
+  LComercial: TACBrNFeReportDataTotaisNFe;
   LICMS: TACBrNFeDANFeRTCTotalICMSIPI;
   LIBSCBS: TACBrNFeDANFeRTCTotalIBSCBSIS;
 begin
@@ -1125,6 +1211,17 @@ begin
   rllTotDesconto.Caption := fpRTC.FormatarValor(LNota.vDesc);
   rllTotOutras.Caption := fpRTC.FormatarValor(LNota.vOutro);
   rllTotNota.Caption := fpRTC.FormatarValor(LNota.vNF);
+
+  // NT 2026.010 itens 4.10 e 4.11: valores comerciais, já com IBS, CBS e IS
+  if fpReportData.TotaisComerciaisNFe(LComercial) then
+  begin
+    rllTotProdutos.Caption := fpRTC.FormatarValor(LComercial.ValorProdutos);
+    rllTotFrete.Caption := fpRTC.FormatarValor(LComercial.Frete);
+    rllTotSeguro.Caption := fpRTC.FormatarValor(LComercial.Seguro);
+    rllTotDesconto.Caption := fpRTC.FormatarValor(LComercial.Desconto);
+    rllTotOutras.Caption := fpRTC.FormatarValor(LComercial.Outras);
+    rllTotNota.Caption := fpRTC.FormatarValor(LComercial.ValorNota);
+  end;
 
   LICMS := fpRTC.TotalICMSIPI;
   rllBaseICMS.Caption := fpRTC.FormatarValor(LICMS.vBC);
@@ -1139,11 +1236,28 @@ begin
   rllICMSUFDest.Caption := fpRTC.FormatarValor(LICMS.vICMSUFDest);
   rllFCPUFDest.Caption := fpRTC.FormatarValor(LICMS.vFCPUFDest);
 
+  // NT 2026.010 item 4.6: sem a informação no XML, o campo fica em branco
+  if not fpReportData.ExibeCampoFacultativo(LICMS.vFCP) then
+    rllFCP.Caption := '';
+  if not fpReportData.ExibeCampoFacultativo(LICMS.vFCPST) then
+    rllFCPST.Caption := '';
+  if not fpReportData.ExibeCampoFacultativo(LICMS.vICMSUFDest) then
+    rllICMSUFDest.Caption := '';
+  if not fpReportData.ExibeCampoFacultativo(LICMS.vFCPUFDest) then
+    rllFCPUFDest.Caption := '';
+
   rlbICMSMonofasico.Visible := LICMS.ExibeMonofasico;
   rllBCICMSMono.Caption := fpRTC.FormatarValor(LICMS.qBCMono);
   rllICMSMono.Caption := fpRTC.FormatarValor(LICMS.vICMSMono);
   rllBCICMSMonoReten.Caption := fpRTC.FormatarValor(LICMS.qBCMonoReten);
   rllICMSMonoReten.Caption := fpRTC.FormatarValor(LICMS.vICMSMonoReten);
+
+  // NT 2026.010 item 4.6: sem retenção, os campos ficam em branco
+  if not fpReportData.ExibeICMSMonoReten then
+  begin
+    rllBCICMSMonoReten.Caption := '';
+    rllICMSMonoReten.Caption := '';
+  end;
 
   LIBSCBS := fpRTC.TotalIBSCBSIS;
   rllCBS.Caption := fpRTC.FormatarValor(LIBSCBS.vCBS);
@@ -1156,6 +1270,13 @@ begin
   rllCBSMono.Caption := fpRTC.FormatarValor(LIBSCBS.vCBSMono);
   rllIBSMonoReten.Caption := fpRTC.FormatarValor(LIBSCBS.vIBSMonoReten);
   rllCBSMonoReten.Caption := fpRTC.FormatarValor(LIBSCBS.vCBSMonoReten);
+
+  // NT 2026.010 item 4.6: sem retenção, os campos ficam em branco
+  if not fpReportData.ExibeIBSCBSMonoReten then
+  begin
+    rllIBSMonoReten.Caption := '';
+    rllCBSMonoReten.Caption := '';
+  end;
 end;
 
 procedure TfrlDANFeRLRetratoRTC.DefinirISSQN;
@@ -1173,7 +1294,7 @@ end;
 
 procedure TfrlDANFeRLRetratoRTC.DefinirTransporte;
 var
-  I, LLinhas: Integer;
+  I, LLinhas, LAlturaLinha: Integer;
   LOk: Boolean;
   LVol: TVolCollectionItem;
   LPaineis: array[0..5] of TRLPanel;
@@ -1225,9 +1346,10 @@ begin
   end;
 
   LLinhas := Max(1, fpNFe.Transp.Vol.Count);
+  LAlturaLinha := Abs(rlmVolQtde.Font.Height) + cEspacoEntreLinhasVolume;
   for I := 0 to 5 do
   begin
-    LMemos[I].Height := LLinhas * cAlturaLinhaVolume;
+    LMemos[I].Height := LLinhas * LAlturaLinha;
     LPaineis[I].Height := LMemos[I].Top + LMemos[I].Height + 1;
   end;
 
@@ -1237,12 +1359,57 @@ end;
 procedure TfrlDANFeRLRetratoRTC.DefinirDadosAdicionais;
 var
   LTextoOriginal, LTexto: String;
-  LPosUltimoEspaco: Integer;
+  LPosUltimoEspaco, LDiferenca, LAlturaOcupada, I: Integer;
+  LBand: TRLBand;
+  LPrintIt: Boolean;
 begin
   rlmDadosAdicionaisAuxiliar.Width := rlmDadosAdicionais.Width;
   rlmDadosAdicionaisAuxiliar.Lines.Text := fpDANFe.ManterInformacoesDadosAdicionais(fpNFe);
   rlmContinuacaoDadosAdicionais.Lines.Clear;
 
+  if fpDANFe.ExpandirDadosAdicionaisAuto then
+  begin
+    // Altura real de todos os itens; o rlbItemBeforePrint recalcula na impressão
+    LAlturaOcupada := 0;
+    for I := 0 to (fpRTC.QuantidadeItens - 1) do
+    begin
+      FNumItem := I;
+      LPrintIt := True;
+      rlbItemBeforePrint(rlbItem, LPrintIt);
+      LAlturaOcupada := LAlturaOcupada + rlbItem.Height;
+    end;
+
+    if (LAlturaOcupada = 0) then
+      LAlturaOcupada := rlbItem.Height;
+
+    // Altura das bandas impressas na primeira folha com todos os itens;
+    // se os itens não couberem, o quadro não expande
+    for I := 0 to (RLNFe.ControlCount - 1) do
+    begin
+      if not (RLNFe.Controls[I] is TRLBand) then
+        Continue;
+
+      LBand := TRLBand(RLNFe.Controls[I]);
+      if LBand.Visible and
+         (LBand.BandType in [btHeader, btTitle, btColumnHeader, btFooter]) then
+        LAlturaOcupada := LAlturaOcupada + LBand.Height;
+    end;
+
+    // Expande somente até o espaço livre da primeira folha
+    LDiferenca := Min(rlmDadosAdicionaisAuxiliar.Height - rlmDadosAdicionais.Height,
+                      RLNFe.ClientHeight - LAlturaOcupada);
+    if (LDiferenca > 0) then
+    begin
+      rlmDadosAdicionais.Height := rlmDadosAdicionais.Height + LDiferenca;
+      rlmDadosFisco.Height := rlmDadosFisco.Height + LDiferenca;
+      rlpInfCompl.Height := rlpInfCompl.Height + LDiferenca;
+      rlpFisco.Height := rlpFisco.Height + LDiferenca;
+      rlpQRCode.Height := rlpQRCode.Height + LDiferenca;
+      rlbDadosAdicionais.Height := rlbDadosAdicionais.Height + LDiferenca;
+    end;
+  end;
+
+  // O que não couber no quadro vai para a continuação
   if (rlmDadosAdicionaisAuxiliar.Height > rlmDadosAdicionais.Height) then
   begin
     LTextoOriginal := rlmDadosAdicionaisAuxiliar.Lines.Text;
@@ -1294,27 +1461,80 @@ end;
 
 procedure TfrlDANFeRLRetratoRTC.DefinirTributo(ARotulo, AValor: TRLLabel;
   ALargura: Integer; const ATributo: TACBrNFeDANFeRTCTributo; AAliquota: Boolean);
+begin
+  if AAliquota then
+    DefinirTributoTexto(ARotulo, AValor, ALargura, ATributo.Rotulo,
+      TACBrNFeDANFeRTC.FormatarAliquota(ATributo.Valor))
+  else
+    DefinirTributoTexto(ARotulo, AValor, ALargura, ATributo.Rotulo,
+      TACBrNFeDANFeRTC.FormatarValor(ATributo.Valor));
+end;
+
+procedure TfrlDANFeRLRetratoRTC.DefinirTributoTexto(ARotulo, AValor: TRLLabel;
+  ALargura: Integer; const ARotuloTexto, AValorTexto: String);
 const
   cAmostra = 10;
 var
   LLarguraRotulo, LLarguraPonto, LPontos: Integer;
 begin
-  if AAliquota then
-    AValor.Caption := TACBrNFeDANFeRTC.FormatarAliquota(ATributo.Valor)
-  else
-    AValor.Caption := TACBrNFeDANFeRTC.FormatarValor(ATributo.Valor);
+  AValor.Caption := AValorTexto;
 
-  ARotulo.Caption := ATributo.Rotulo;
+  // posição sem conteúdo: sem rótulo e sem pontilhado
+  if (ARotuloTexto = '') then
+  begin
+    ARotulo.Caption := '';
+    Exit;
+  end;
+
+  ARotulo.Caption := ARotuloTexto;
   LLarguraRotulo := ARotulo.Width;
-  ARotulo.Caption := ATributo.Rotulo + StringOfChar('.', cAmostra);
+  ARotulo.Caption := ARotuloTexto + StringOfChar('.', cAmostra);
   LLarguraPonto := (ARotulo.Width - LLarguraRotulo) div cAmostra;
 
   LPontos := 0;
   if (LLarguraPonto > 0) then
     LPontos := Max(0, (ALargura - LLarguraRotulo - AValor.Width - 2) div LLarguraPonto);
 
-  ARotulo.Caption := ATributo.Rotulo + StringOfChar('.', LPontos);
+  ARotulo.Caption := ARotuloTexto + StringOfChar('.', LPontos);
   AValor.Left := ARotulo.Left + ALargura - AValor.Width;
+end;
+
+// NT 2026.010 item 4.4: Ad Rem com base em quantidade e alíquota por unidade, sem "%"
+procedure TfrlDANFeRLRetratoRTC.DefinirTributosMono(const ARotuloBase: String;
+  const AMono: TACBrNFeReportDataItemMono);
+
+  procedure Definir(L, C: Integer; const ATributo: TACBrNFeReportDataMonoTributo);
+  var
+    LAliquota, LValor: String;
+  begin
+    LAliquota := '';
+    LValor := '';
+    if (ATributo.Rotulo <> '') then
+    begin
+      if ATributo.AdRem then
+        LAliquota := FormatFloatBr(ATributo.Aliquota, ',0.00##')
+      else
+        LAliquota := TACBrNFeDANFeRTC.FormatarAliquota(ATributo.Aliquota);
+
+      LValor := TACBrNFeDANFeRTC.FormatarValor(ATributo.Valor);
+    end;
+
+    DefinirTributoTexto(FAliqRotulo[L, C], FAliqValor[L, C], FLarguraAliq, ATributo.Rotulo, LAliquota);
+    DefinirTributoTexto(FValRotulo[L, C], FValValor[L, C], FLarguraVal, ATributo.Rotulo, LValor);
+  end;
+
+var
+  LBase: String;
+begin
+  if AMono.BaseAdRem then
+    LBase := fpDANFe.FormatarQuantidade(AMono.Base)
+  else
+    LBase := TACBrNFeDANFeRTC.FormatarValor(AMono.Base);
+
+  DefinirTributoTexto(FBaseRotulo[1], FBaseValor[1], FLarguraBase, ARotuloBase, LBase);
+  Definir(0, 1, AMono.CBS);
+  Definir(1, 0, AMono.IBSUF);
+  Definir(2, 0, AMono.IBSMun);
 end;
 
 end.

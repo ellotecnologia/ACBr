@@ -1950,8 +1950,11 @@ end;
 function TACBrNFSeProviderISSNetAPIPropria.PrepararRpsParaLote(
   const aXml: string): string;
 begin
-//  Result := aXml;
-  Result := '<DPS versao="1.01">' + SeparaDados(aXml, 'DPS') + '</DPS>';
+  // Versao do DPS conforme o Versao do ACBrNFSeXServicos.ini (ConfigWebServices.VersaoDados
+  // recebe VersaoNFSeToStr(Configuracoes.Geral.Versao) em Configuracao). Brasilia aceita a
+  // DPS 1.00 sem o grupo IBSCBS para optantes do Simples Nacional - ajuste local 2026-10-07
+  Result := '<DPS versao="' + ConfigWebServices.VersaoDados + '">' +
+            SeparaDados(aXml, 'DPS') + '</DPS>';
 end;
 
 procedure TACBrNFSeProviderISSNetAPIPropria.PrepararEmitir(
@@ -3459,6 +3462,7 @@ procedure TACBrNFSeProviderISSNetAPIPropria.GerarMsgDadosConsultaLinkNFSe(
 var
   Emitente: TEmitenteConfNFSe;
   DataFinal: TDateTime;
+  LConsulta: string;
 begin
   Emitente := TACBrNFSeX(FAOwner).Configuracoes.Geral.Emitente;
 
@@ -3469,6 +3473,33 @@ begin
       DataFinal := Date;
   end;
 
+  LConsulta := '';
+
+  if not EstaVazio(Response.InfConsultaLinkNFSe.NumeroNFSe) then
+    LConsulta := '<NumeroNfse>' +
+                   Response.InfConsultaLinkNFSe.NumeroNFSe +
+                 '</NumeroNfse>';
+
+  if (LConsulta = '') and (Response.InfConsultaLinkNFSe.DtEmissao <> 0) then
+    LConsulta := '<PeriodoEmissao>' +
+                   '<DataInicial>' +
+                     FormatDateTime('yyyy-mm-dd', Response.InfConsultaLinkNFSe.DtEmissao) +
+                   '</DataInicial>' +
+                   '<DataFinal>' +
+                     FormatDateTime('yyyy-mm-dd', Response.InfConsultaLinkNFSe.DtEmissao) +
+                   '</DataFinal>' +
+                 '</PeriodoEmissao>';
+
+  if (LConsulta = '') and (Response.InfConsultaLinkNFSe.Competencia <> 0) then
+    LConsulta := '<PeriodoCompetencia>' +
+                   '<DataInicial>' +
+                     FormatDateTime('yyyy-mm-dd', StartOfTheMonth(Response.InfConsultaLinkNFSe.Competencia)) +
+                   '</DataInicial>' +
+                   '<DataFinal>' +
+                     FormatDateTime('yyyy-mm-dd', DataFinal) +
+                   '</DataFinal>' +
+                 '</PeriodoCompetencia>';
+
   with Params do
   begin
     Response.ArquivoEnvio := '<ConsultarUrlNfseEnvio' + NameSpace + '>' +
@@ -3476,19 +3507,10 @@ begin
                                  GetCpfCnpj(Emitente.CNPJ) +
                                  GetInscMunic(Emitente.InscMun) +
                                '</Prestador>' +
-                             IfThen(not EstaVazio(Response.InfConsultaLinkNFSe.NumeroNFSe),
-                                  '<NumeroNfse>' + Response.InfConsultaLinkNFSe.NumeroNFSe + '</NumeroNfse>',
-                             IfThen(Response.InfConsultaLinkNFSe.DtEmissao <> 0,
-                               '<PeriodoEmissao>' +
-                                 '<DataInicial>' + FormatDateTime('yyyy-mm-dd', Response.InfConsultaLinkNFSe.DtEmissao) + '</DataInicial>' +
-                                 '<DataFinal>' + FormatDateTime('yyyy-mm-dd', Response.InfConsultaLinkNFSe.DtEmissao) + '</DataFinal>' +
-                               '</PeriodoEmissao>',
-                               IfThen(Response.InfConsultaLinkNFSe.Competencia <> 0,
-                                 '<PeriodoCompetencia>' +
-                                   '<DataInicial>' + FormatDateTime('yyyy-mm-dd', StartOfTheMonth(Response.InfConsultaLinkNFSe.Competencia)) + '</DataInicial>' +
-                                   '<DataFinal>' + FormatDateTime('yyyy-mm-dd', DataFinal) + '</DataFinal>' +
-                                 '</PeriodoCompetencia>', ''))) +
-                               '<Pagina>' + IntToStr(Response.InfConsultaLinkNFSe.Pagina) + '</Pagina>' +
+                               LConsulta +
+                               '<Pagina>' +
+                                 FormatFloat('0000000', Response.InfConsultaLinkNFSe.Pagina) +
+                               '</Pagina>' +
                              '</ConsultarUrlNfseEnvio>';
   end;
 end;

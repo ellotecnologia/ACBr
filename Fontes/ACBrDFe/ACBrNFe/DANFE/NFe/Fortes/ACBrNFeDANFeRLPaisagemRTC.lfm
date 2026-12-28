@@ -190,6 +190,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           Scaled = True
         end
         object rlmEmitente: TRLMemo
+          Tag = 4
           Left = 78
           Height = 28
           Top = 8
@@ -202,6 +203,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmEndereco: TRLMemo
+          Tag = 3
           Left = 78
           Height = 46
           Top = 38
@@ -370,6 +372,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllChave: TRLLabel
+          Tag = 703
           Left = 3
           Height = 12
           Top = 47
@@ -390,6 +393,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           DrawKind = dkLine
         end
         object rlmConsulta: TRLMemo
+          Tag = 704
           Left = 4
           Height = 22
           Top = 63
@@ -437,6 +441,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllNatOp: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -467,6 +472,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllProtocolo: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -498,6 +504,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIE: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -528,6 +535,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIEST: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -558,6 +566,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllCNPJ: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -589,6 +598,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllCRT: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -619,6 +629,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRegimeApuracao: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -677,6 +688,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestNome: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -707,6 +719,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestCNPJ: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -737,6 +750,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestEmissao: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -767,6 +781,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestEndereco: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -797,6 +812,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestBairro: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -827,6 +843,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestCEP: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -857,6 +874,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestSaida: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -887,6 +905,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestMunicipio: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -917,6 +936,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestFone: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -947,6 +967,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestUF: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -977,6 +998,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestIE: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1007,6 +1029,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllDestHoraSaida: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1065,6 +1088,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaNome: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1095,6 +1119,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaCNPJ: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1125,6 +1150,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaIE: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1155,6 +1181,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaEndereco: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1185,6 +1212,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaBairro: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1215,6 +1243,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaCEP: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1245,6 +1274,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaMunicipio: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1275,6 +1305,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaFone: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1305,6 +1336,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllRetiradaUF: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1363,6 +1395,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaNome: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1393,6 +1426,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaCNPJ: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1423,6 +1457,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaIE: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1453,6 +1488,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaEndereco: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1483,6 +1519,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaBairro: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1513,6 +1550,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaCEP: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1543,6 +1581,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaMunicipio: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1573,6 +1612,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaFone: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1603,6 +1643,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllEntregaUF: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1643,10 +1684,38 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
         Borders.DrawBottom = True
       end
     end
+    object rlbPagamento: TRLBand
+      Left = 26
+      Height = 14
+      Top = 410
+      Width = 998
+      BandType = btTitle
+      object rllSecPagamento: TRLLabel
+        Left = 0
+        Height = 14
+        Top = 0
+        Width = 998
+        AutoSize = False
+        Caption = ' PAGAMENTO'
+        Font.Color = clBlack
+        Font.Height = -9
+        Font.Name = 'Arial'
+        Font.Style = [fsBold]
+        ParentFont = False
+        Color = 14540253
+        Transparent = False
+        Layout = tlCenter
+        Borders.Sides = sdCustom
+        Borders.DrawLeft = True
+        Borders.DrawTop = False
+        Borders.DrawRight = True
+        Borders.DrawBottom = True
+      end
+    end
     object rlbTotalNota: TRLBand
       Left = 26
       Height = 54
-      Top = 410
+      Top = 424
       Width = 998
       BandType = btTitle
       object rllSecTotalNota: TRLLabel
@@ -1689,6 +1758,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTotProdutos: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1719,6 +1789,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTotFrete: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1749,6 +1820,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTotSeguro: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1779,6 +1851,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTotDesconto: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1809,6 +1882,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTotOutras: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1839,6 +1913,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTotNota: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1854,7 +1929,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbTotalICMSIPI: TRLBand
       Left = 26
       Height = 34
-      Top = 464
+      Top = 478
       Width = 998
       BandType = btTitle
       object rllSecTotalICMSIPI: TRLLabel
@@ -1897,6 +1972,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllBaseICMS: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1927,6 +2003,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllValorICMS: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1957,6 +2034,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllBaseICMSST: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -1987,6 +2065,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllValorICMSST: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2017,6 +2096,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllValorIPI: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2032,7 +2112,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbICMSFCPDifal: TRLBand
       Left = 26
       Height = 21
-      Top = 498
+      Top = 512
       Width = 998
       BandType = btTitle
       object rlpFCP: TRLPanel
@@ -2062,6 +2142,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllFCP: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2100,6 +2181,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllFCPST: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2138,6 +2220,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllICMSUFDest: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2176,6 +2259,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllFCPUFDest: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2191,7 +2275,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbICMSMonofasico: TRLBand
       Left = 26
       Height = 21
-      Top = 519
+      Top = 533
       Width = 998
       BandType = btTitle
       object rlpBCICMSMono: TRLPanel
@@ -2221,6 +2305,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllBCICMSMono: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2259,6 +2344,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllICMSMono: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2297,6 +2383,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllBCICMSMonoReten: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2335,6 +2422,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllICMSMonoReten: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2350,7 +2438,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbTotalIBSCBSIS: TRLBand
       Left = 26
       Height = 34
-      Top = 540
+      Top = 554
       Width = 998
       BandType = btTitle
       object rllSecTotalIBSCBSIS: TRLLabel
@@ -2393,6 +2481,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllCBS: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2423,6 +2512,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIBSUF: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2453,6 +2543,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIBSMun: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2483,6 +2574,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIS: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2498,7 +2590,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbIBSCBSMonofasico: TRLBand
       Left = 26
       Height = 21
-      Top = 574
+      Top = 588
       Width = 998
       BandType = btTitle
       object rlpIBSMono: TRLPanel
@@ -2528,6 +2620,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIBSMono: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2566,6 +2659,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllCBSMono: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2604,6 +2698,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllIBSMonoReten: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2642,6 +2737,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllCBSMonoReten: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2657,7 +2753,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbISSQN: TRLBand
       Left = 26
       Height = 34
-      Top = 595
+      Top = 609
       Width = 998
       BandType = btTitle
       object rllSecISSQN: TRLLabel
@@ -2700,6 +2796,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllISSQNInscricao: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2730,6 +2827,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllISSQNServicos: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2760,6 +2858,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllISSQNBase: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2790,6 +2889,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllISSQNValor: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2805,7 +2905,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbTransportador: TRLBand
       Left = 26
       Height = 74
-      Top = 629
+      Top = 643
       Width = 998
       BandType = btTitle
       object rllSecTransportador: TRLLabel
@@ -2848,6 +2948,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransNome: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2878,6 +2979,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransModFrete: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2908,6 +3010,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransANTT: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2938,6 +3041,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransPlaca: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2968,6 +3072,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransUFPlaca: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -2998,6 +3103,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransCNPJ: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3028,6 +3134,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransEndereco: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3058,6 +3165,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransMunicipio: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3088,6 +3196,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransUF: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3118,6 +3227,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rllTransIE: TRLLabel
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3148,6 +3258,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmVolQtde: TRLMemo
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3178,6 +3289,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmVolEspecie: TRLMemo
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3207,6 +3319,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmVolMarca: TRLMemo
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3236,6 +3349,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmVolNumeracao: TRLMemo
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3265,6 +3379,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmVolPesoBruto: TRLMemo
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3295,6 +3410,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmVolPesoLiquido: TRLMemo
+          Tag = 703
           Left = 4
           Height = 11
           Top = 9
@@ -3310,7 +3426,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbCanceladaDenegada: TRLBand
       Left = 26
       Height = 24
-      Top = 703
+      Top = 717
       Width = 998
       BandType = btColumnHeader
       object rllCanceladaDenegada: TRLLabel
@@ -3333,7 +3449,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbAvisoContingencia: TRLBand
       Left = 26
       Height = 37
-      Top = 727
+      Top = 741
       Width = 998
       BandType = btColumnHeader
       object rllAvisoContingencia: TRLLabel
@@ -3368,7 +3484,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbCabecalhoItens: TRLBand
       Left = 26
       Height = 33
-      Top = 764
+      Top = 778
       Width = 998
       BandType = btColumnHeader
       object rllSecItens: TRLLabel
@@ -3565,7 +3681,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object subItens: TRLSubDetail
       Left = 26
       Height = 40
-      Top = 797
+      Top = 811
       Width = 998
       Borders.Sides = sdCustom
       Borders.DrawLeft = False
@@ -4210,7 +4326,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbDadosAdicionais: TRLBand
       Left = 26
       Height = 102
-      Top = 837
+      Top = 851
       Width = 998
       BandType = btFooter
       AutoExpand = False
@@ -4236,13 +4352,13 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
         Left = 0
         Height = 86
         Top = 15
-        Width = 448
+        Width = 520
         Borders.Sides = sdAll
         object rllTitInfCompl: TRLLabel
           Left = 3
           Height = 8
           Top = 1
-          Width = 442
+          Width = 514
           AutoSize = False
           Caption = 'INFORMAÇÕES COMPLEMENTARES'
           Font.Color = clBlack
@@ -4251,27 +4367,28 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmDadosAdicionais: TRLMemo
+          Tag = 20
           Left = 4
           Height = 74
           Top = 10
-          Width = 440
+          Width = 512
           Font.Color = clBlack
-          Font.Height = -7
+          Font.Height = -9
           Font.Name = 'Arial'
           ParentFont = False
         end
       end
       object rlpFisco: TRLPanel
-        Left = 447
+        Left = 519
         Height = 86
         Top = 15
-        Width = 420
+        Width = 348
         Borders.Sides = sdAll
         object rllTitFisco: TRLLabel
           Left = 2
           Height = 8
           Top = 1
-          Width = 416
+          Width = 344
           AutoSize = False
           Caption = 'RESERVADO AO FISCO'
           Font.Color = clBlack
@@ -4280,12 +4397,13 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
           ParentFont = False
         end
         object rlmDadosFisco: TRLMemo
+          Tag = 20
           Left = 3
           Height = 74
           Top = 10
-          Width = 414
+          Width = 342
           Font.Color = clBlack
-          Font.Height = -7
+          Font.Height = -9
           Font.Name = 'Arial'
           ParentFont = False
         end
@@ -4330,13 +4448,14 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
         end
       end
       object rlmDadosAdicionaisAuxiliar: TRLMemo
+        Tag = 20
         Left = 4
         Height = 9
         Top = 25
-        Width = 440
+        Width = 512
         AutoSize = True
         Font.Color = clBlack
-        Font.Height = -7
+        Font.Height = -9
         Font.Name = 'Arial'
         ParentFont = False
         Visible = False
@@ -4359,7 +4478,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbRodape: TRLBand
       Left = 26
       Height = 12
-      Top = 939
+      Top = 953
       Width = 998
       BandType = btFooter
       object rllUsuario: TRLLabel
@@ -4389,7 +4508,7 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
     object rlbContinuacao: TRLBand
       Left = 26
       Height = 36
-      Top = 951
+      Top = 965
       Width = 998
       BandType = btSummary
       BeforePrint = rlbContinuacaoBeforePrint
@@ -4417,13 +4536,14 @@ inherited frlDANFeRLPaisagemRTC: TfrlDANFeRLPaisagemRTC
         Width = 998
         Borders.Sides = sdAll
         object rlmContinuacaoDadosAdicionais: TRLMemo
+          Tag = 20
           Left = 4
           Height = 16
           Top = 2
           Width = 990
           AutoSize = True
           Font.Color = clBlack
-          Font.Height = -7
+          Font.Height = -9
           Font.Name = 'Arial'
           ParentFont = False
         end

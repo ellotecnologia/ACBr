@@ -153,7 +153,8 @@ implementation
 
 uses
   ACBrUtil.Base,
-  ACBrUtil.Strings;
+  ACBrUtil.Strings,
+  ACBrNFe.Conversao;
 
 const
   cRotuloICMS = 'ICMS';
@@ -222,6 +223,12 @@ var
   LICMS: TICMS;
 begin
   LICMS := ADet.Imposto.ICMS;
+
+  if (LICMS.CST = cstVazio) and (LICMS.CSOSN = csosnVazio) then
+  begin
+    Result := '';
+    Exit;
+  end;
 
   if (FNFe.Emit.CRT in [crtSimplesNacional, crtMEI]) and
      not (LICMS.CST in [cst02, cst15, cst53, cst61]) then
@@ -323,6 +330,7 @@ begin
   Result := (Trim(LTransp.Transporta.CNPJCPF) <> '') or
             (Trim(LTransp.Transporta.xNome) <> '') or
             (Trim(LTransp.veicTransp.placa) <> '') or
+            (LTransp.modFrete <> mfSemFrete) or
             (LTransp.Vol.Count > 0);
 end;
 

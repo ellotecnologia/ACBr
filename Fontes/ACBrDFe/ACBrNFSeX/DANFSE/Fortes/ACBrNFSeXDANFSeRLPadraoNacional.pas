@@ -300,6 +300,7 @@ type
     imgQRCode: TRLImage;
     rllCodigoTrib: TRLLabel;
 
+    procedure FormCreate(Sender: TObject);
     procedure RLNFSeBeforePrint(Sender: TObject; var PrintIt: Boolean);
 
     procedure rlbBanda01_LogosBeforePrint(Sender: TObject;
@@ -339,6 +340,8 @@ type
     { Private declarations }
     FNumItem: Integer;
     Detalhar: Boolean;
+    function NN(const S: string): string;overload;
+    function NN(const V: Double): string;overload;
   public
     { Public declarations }
     class procedure QuebradeLinha(const sQuebradeLinha: String); override;
@@ -377,6 +380,13 @@ var
 class procedure TfrlXDANFSeRLPadraoNacional.QuebradeLinha(const sQuebradeLinha: String);
 begin
   FQuebradeLinha := sQuebradeLinha;
+end;
+
+procedure TfrlXDANFSeRLPadraoNacional.FormCreate(Sender: TObject);
+begin
+  inherited;
+
+  rlmCodTribNac.Behavior := [];
 end;
 
 procedure TfrlXDANFSeRLPadraoNacional.rlbBanda01_LogosBeforePrint(
@@ -694,10 +704,7 @@ begin
   Codigo := Copy(Codigo, 1, 2) + '.' + Copy(Codigo, 3, 2) + '.' +
             Copy(Codigo, 5, 2);
 
-  if fpNFSe.Servico.CodigoTributacaoMunicipio <> '' then
-    Codigo := Codigo + '/' + fpNFSe.Servico.CodigoTributacaoMunicipio;
-
-  rllCodigoTrib.Caption := Codigo;
+  rllCodigoTrib.Caption := Codigo + '/' + NN(fpNFSe.Servico.CodigoTributacaoMunicipio);
 
   If fpNFSe.infNFSe.xTribMun <> '' then
     Desc := fpNFSe.infNFSe.xTribMun
@@ -725,7 +732,7 @@ begin
 
   if LPos > RLLabel96.Top then
   begin
-    LPos := LPos - RLLabel96.Top;
+    LPos := LPos - RLLabel96.Top + 1;
     RLLabel96.Top := RLLabel96.Top + LPos;
     rlmDescServico.Top := rlmDescServico.Top + LPos;
     rlbBanda07_ServicoPrestado.Height := rlbBanda07_ServicoPrestado.Height + LPos;
@@ -799,10 +806,7 @@ begin
 
   rllValorTotalServico.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.ValorServicos);
 
-  if fpNFSe.infNFSe.Valores.BaseCalculo > 0 then
-    rllValorBCISSQN.Caption := 'R$ ' + FormatFloatBr(fpNFSe.infNFSe.Valores.BaseCalculo)
-  else
-    rllValorBCISSQN.Caption := '-';
+  rllValorBCISSQN.Caption := NN(fpNFSe.infNFSe.Valores.BaseCalculo);
 
   case fpNFSe.Servico.Valores.tribMun.tpSusp of
     tsDecisaoJudicial:
@@ -814,10 +818,7 @@ begin
     rllSuspensao.Caption := ACBrStr('Não');
   end;
 
-  if fpNFSe.Servico.Valores.DescontoIncondicionado > 0 then
-    rllValorDescIncond.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.DescontoIncondicionado)
-  else
-    rllValorDescIncond.Caption := '-';
+  rllValorDescIncond.Caption := NN(fpNFSe.Servico.Valores.DescontoIncondicionado);
 
   if fpNFSe.infNFSe.Valores.Aliquota > 0 then
     rllAliquotaAplicada.Caption := FormatFloatBr(fpNFSe.infNFSe.Valores.Aliquota) + '%'
@@ -836,10 +837,7 @@ begin
   else
     rllMunicipioIncidencia.Caption := 'Nenhum';
 
-  if fpNFSe.Servico.Valores.tribMun.nProcesso <> '' then
-    rllNumeroProcesso.Caption := fpNFSe.Servico.Valores.tribMun.nProcesso
-  else
-    rllNumeroProcesso.Caption := '-';
+  rllNumeroProcesso.Caption := NN(fpNFSe.Servico.Valores.tribMun.nProcesso);
 
   LvDedRed := 0;
   for i := 0 to fpNFSe.Servico.Valores.DocDeducao.Count -1 do
@@ -848,10 +846,7 @@ begin
   if LvDedRed = 0 then
     LvDedRed := fpNFSe.Servico.Valores.ValorDeducoes;
 
-  if LvDedRed > 0 then
-    rllValorTotalDedRed.Caption := 'R$ ' + FormatFloatBr(LvDedRed)
-  else
-    rllValorTotalDedRed.Caption := '-';
+  rllValorTotalDedRed.Caption := NN(LvDedRed);
 
   case fpNFSe.Servico.Valores.tribMun.tpRetISSQN of
     trRetidoPeloTomador:
@@ -898,15 +893,9 @@ begin
   else
     rllBeneficioMunic.Caption := '-';
 
-  if fpNFSe.infNFSe.Valores.vCalcBM > 0 then
-    rllCalculoBM.Caption := 'R$ ' + FormatFloatBr(fpNFSe.infNFSe.Valores.vCalcBM)
-  else
-    rllCalculoBM.Caption := '-';
+  rllCalculoBM.Caption := NN(fpNFSe.infNFSe.Valores.vCalcBM);
 
-  if fpNFSe.infNFSe.Valores.ValorIss > 0 then
-    rllValorISSQNApurado.Caption := 'R$ ' + FormatFloatBr(fpNFSe.infNFSe.Valores.ValorIss)
-  else
-    rllValorISSQNApurado.Caption := '-';
+  rllValorISSQNApurado.Caption := NN(fpNFSe.infNFSe.Valores.ValorIss);
 end;
 
 procedure TfrlXDANFSeRLPadraoNacional.rlbBanda11_TributacaoFederalBeforePrint(
@@ -916,15 +905,9 @@ var
 begin
   inherited;
 
-  if fpNFSe.Servico.Valores.tribFed.vRetIRRF > 0 then
-    rllValorIRRF.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.tribFed.vRetIRRF)
-  else
-    rllValorIRRF.Caption := '-';
+  rllValorIRRF.Caption := NN(fpNFSe.Servico.Valores.tribFed.vRetIRRF);
 
-  if fpNFSe.Servico.Valores.tribFed.vRetCP > 0 then
-    rllValorCP.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.tribFed.vRetCP)
-  else
-    rllValorCP.Caption := '-';
+  rllValorCP.Caption := NN(fpNFSe.Servico.Valores.tribFed.vRetCP);
 
   { Quando tpRetPisCofins = 1 (PIS/COFINS Retido), este campo retornará 0,00 (zero).
     Nos demais casos, o campo retornará o valor informado em vPis. }
@@ -933,10 +916,7 @@ begin
   else
     lValor := fpNFSe.Servico.Valores.tribFed.vPis;
 
-  if lValor > 0 then
-    rllValorPIS.Caption := 'R$ ' + FormatFloatBr(lValor)
-  else
-    rllValorPIS.Caption := '-';
+  rllValorPIS.Caption := NN(lValor);
 
   { Quando tpRetPisCofins = 1 (PIS/COFINS Retido), este campo retornará 0,00 (zero).
     Nos demais casos, o campo retornará o valor informado em vCofins. }
@@ -945,10 +925,7 @@ begin
   else
     lValor := fpNFSe.Servico.Valores.tribFed.vCofins;
 
-  if lValor > 0 then
-    rllValorCOFINS.Caption := 'R$ ' + FormatFloatBr(lValor)
-  else
-    rllValorCOFINS.Caption := '-';
+  rllValorCOFINS.Caption := NN(lValor);
 
   { Quando tpRetPisCofins = 1 (PIS/COFINS Retido), este campo retornará o somatório dos valores
     informados nos campos vRetCSLL, vPis e vCofins. Nos demais casos, o campo retornará o
@@ -960,10 +937,7 @@ begin
   else
     lValor := fpNFSe.Servico.Valores.tribFed.vRetCSLL;
 
-  if lValor > 0 then
-    rllValorCSLL.Caption := 'R$ ' + FormatFloatBr(lValor)
-  else
-    rllValorCSLL.Caption := '-';
+  rllValorCSLL.Caption := NN(lValor);
 
   rllDescCSLL.Caption := ACBrStr(tpRetPisCofinsDescricao(fpNFSe.Servico.Valores.tribFed.tpRetPisCofins));
 end;
@@ -997,17 +971,11 @@ begin
             fpNFSe.Servico.Valores.tribFed.vPis +
             fpNFSe.Servico.Valores.tribFed.vCofins;
 
-  if aValor > 0 then
-    rllExcRedBC.Caption := 'R$ ' + FormatFloatBr(aValor)
-  else
-    rllExcRedBC.Caption := '-';
+  rllExcRedBC.Caption := NN(aValor);
 
   aValor := fpNFSe.infNFSe.IBSCBS.valores.vBC;
 
-  if aValor > 0 then
-    rllValorBC.Caption := 'R$ ' + FormatFloatBr(aValor)
-  else
-    rllValorBC.Caption := '-';
+  rllValorBC.Caption := NN(aValor);
 
   aValor := fpNFSe.infNFSe.IBSCBS.valores.uf.pRedAliqUF +
             fpNFSe.infNFSe.IBSCBS.valores.mun.pRedAliqMun +
@@ -1038,10 +1006,7 @@ begin
 
   aValor := fpNFSe.infNFSe.IBSCBS.totCIBS.gIBS.gIBSMunTot.vIBSMun;
 
-  if aValor > 0 then
-    rllValorApurIBSMun.Caption := 'R$ ' + FormatFloatBr(aValor)
-  else
-    rllValorApurIBSMun.Caption := '-';
+  rllValorApurIBSMun.Caption := NN(aValor);
 
   aValor := fpNFSe.infNFSe.IBSCBS.valores.uf.pAliqEfetUF;
 
@@ -1052,17 +1017,11 @@ begin
 
   aValor := fpNFSe.infNFSe.IBSCBS.totCIBS.gIBS.gIBSUFTot.vIBSUF;
 
-  if aValor > 0 then
-    rllValorApurIBSUF.Caption := 'R$ ' + FormatFloatBr(aValor)
-  else
-    rllValorApurIBSUF.Caption := '-';
+  rllValorApurIBSUF.Caption := NN(aValor);
 
   aValor := fpNFSe.infNFSe.IBSCBS.totCIBS.gIBS.vIBSTot;
 
-  if aValor > 0 then
-    rllValorApurIBS.Caption := 'R$ ' + FormatFloatBr(aValor)
-  else
-    rllValorApurIBS.Caption := '-';
+  rllValorApurIBS.Caption := NN(aValor);
 
   aValor := fpNFSe.infNFSe.IBSCBS.valores.fed.pCBS;
 
@@ -1080,10 +1039,25 @@ begin
 
   aValor := fpNFSe.infNFSe.IBSCBS.totCIBS.gCBS.vCBS;
 
-  if aValor > 0 then
-    rllValorApurCBS.Caption := 'R$ ' + FormatFloatBr(aValor)
+  rllValorApurCBS.Caption := NN(aValor);
+
+end;
+
+function TfrlXDANFSeRLPadraoNacional.NN(const S: string): string;
+begin
+  // NT 008, Nota 12: campo sem informacao no XML deve ser preenchido com '-'
+    if Trim(S) = '' then
+      Result := '-'
+    else
+      Result := S;
+end;
+
+function TfrlXDANFSeRLPadraoNacional.NN(const V: Double): string;
+begin
+  if V > 0 then
+     Result := 'R$ ' + FormatFloatBr(V)
   else
-    rllValorApurCBS.Caption := '-';
+     Result := '-';
 end;
 
 procedure TfrlXDANFSeRLPadraoNacional.rlbBanda13_ValorTotaNFSeBeforePrint(
@@ -1093,42 +1067,25 @@ var
 begin
   inherited;
 
-  if fpNFSe.Servico.Valores.ValorServicos > 0 then
-    rllValorTotalServico.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.ValorServicos)
-  else
-    rllValorTotalServico.Caption := '-';
 
-  if fpNFSe.Servico.Valores.DescontoIncondicionado > 0 then
-    rllValorTotalDescIncond.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.DescontoIncondicionado)
-  else
-    rllValorTotalDescIncond.Caption := '-';
+  rllValorTotalServico.Caption := NN(fpNFSe.Servico.Valores.ValorServicos);
 
-  if fpNFSe.Servico.Valores.DescontoCondicionado > 0 then
-    rllValorTotalDescCond.Caption := 'R$ ' + FormatFloatBr(fpNFSe.Servico.Valores.DescontoCondicionado)
-  else
-    rllValorTotalDescCond.Caption := '-';
+  rllValorTotalDescIncond.Caption := NN(fpNFSe.Servico.Valores.DescontoIncondicionado);
+
+  rllValorTotalDescCond.Caption := NN(fpNFSe.Servico.Valores.DescontoCondicionado);
 
   LValor := fpNFSe.infNFSe.valores.vTotalRet;
 
-  if LValor > 0 then
-    rllValorTotalISSQNRetido.Caption := 'R$ ' + FormatFloatBr(LValor)
-  else
-    rllValorTotalISSQNRetido.Caption := '-';
+  rllValorTotalISSQNRetido.Caption := NN(LValor);
 
   LValor := fpNFSe.infNFSe.valores.ValorLiquidoNfse;
 
-  if LValor > 0 then
-    rllValorTotalLiq.Caption := 'R$ ' + FormatFloatBr(LValor)
-  else
-    rllValorTotalLiq.Caption := '-';
+  rllValorTotalLiq.Caption := NN(LValor);
 
   LValor := fpNFSe.infNFSe.IBSCBS.totCIBS.gIBS.vIBSTot +
             fpNFSe.infNFSe.IBSCBS.totCIBS.gCBS.vCBS;
 
-  if LValor > 0 then
-    rllValorTotalIBSCBS.Caption := 'R$ ' + FormatFloatBr(LValor)
-  else
-    rllValorTotalIBSCBS.Caption := '-';
+  rllValorTotalIBSCBS.Caption := NN(LValor);
 
   LValor := fpNFSe.infNFSe.IBSCBS.totCIBS.vTotNF;
 

@@ -117,8 +117,10 @@ type
     procedure CarregaEmitente;
     procedure CarregaDestinatario;
     procedure CarregaDadosProdutos;
+    procedure CarregaDadosProdutosRTC;
     procedure CarregaParametros;
     procedure CarregaCalculoImposto;
+    procedure CarregaCalculoImpostoRTC;
     procedure CarregaTransportador;
     procedure CarregaVeiculo;
     procedure CarregaVolumes;
@@ -193,6 +195,7 @@ uses
   ACBrUtil.Math, ACBrUtil.FilesIO, ACBrUtil.Base, ACBrUtil.DateTime, ACBrUtil.XMLHTML,
   ACBrValidador, ACBrImage, ACBrDelphiZXingQRCode,
   ACBrDFe.RTC.Classes,
+  ACBrNFeReportData,
   pcnConversaoNFe;
 
 { TACBrNFeFRClass }
@@ -422,11 +425,16 @@ begin
         FieldDefs.Add('ValorDescontos'  , ftString, 18);
         FieldDefs.Add('xPed'            , ftString, 15);
         FieldDefs.Add('nItemPed'        , ftString, 6);
-        
+
         FieldDefs.Add('VTribChave' , ftString, 30);
         FieldDefs.Add('VTribFed'   , ftFloat);
         FieldDefs.Add('VTribEst'   , ftFloat);
-        FieldDefs.Add('VTribMun'   , ftFloat);
+	    FieldDefs.Add('VTribMun', ftFloat);
+
+        FieldDefs.Add('vSegVisivel', ftBoolean);
+        FieldDefs.Add('vOutroVisivel', ftBoolean);
+        FieldDefs.Add('vFreteVisivel', ftBoolean);
+        FieldDefs.Add('ValorDescontosVisivel', ftBoolean);
 
         // NT 2026.010 - DANFE Reforma Tributária
         FieldDefs.Add('vBCIPI'     , ftString, 18);
@@ -442,6 +450,36 @@ begin
         FieldDefs.Add('pIS'        , ftString, 18);
         FieldDefs.Add('vIS'        , ftString, 18);
         FieldDefs.Add('DescricaoProdutoRTC', ftString, 10000);
+
+        // NT 2026.010 v1.10 itens 4.8 e 4.9: valores comerciais do item
+        FieldDefs.Add('ValorUnitarioRTC', ftString, 50);
+        FieldDefs.Add('VProdRTC'        , ftString, 18);
+
+        // NT 2026.010 v1.10 item 4.4: IBS/CBS monofásico
+        FieldDefs.Add('vBCIBSCBSRTC'    , ftString, 18);
+        FieldDefs.Add('RotuloIBSUFRTC'  , ftString, 10);
+        FieldDefs.Add('pIBSUFRTC'       , ftString, 20);
+        FieldDefs.Add('vIBSUFRTC'       , ftString, 18);
+        FieldDefs.Add('RotuloIBSMunRTC' , ftString, 10);
+        FieldDefs.Add('pIBSMunRTC'      , ftString, 20);
+        FieldDefs.Add('vIBSMunRTC'      , ftString, 18);
+        FieldDefs.Add('RotuloCBSRTC'    , ftString, 10);
+        FieldDefs.Add('pCBSRTC'         , ftString, 20);
+        FieldDefs.Add('vCBSRTC'         , ftString, 18);
+
+        // NT 2026.010 v1.10 item 4.5: Imposto Seletivo Ad Rem
+        FieldDefs.Add('ISAdRemRTC'      , ftString, 100);
+        FieldDefs.Add('vBCISRTC'        , ftString, 18);
+        FieldDefs.Add('pISRTC'          , ftString, 20);
+
+        // DANFE NFC-e (Manual v6.1): desconto, frete, acréscimo e líquido do item, já com
+        // IBS, CBS e IS quando cobrados por fora, e a linha "Meramente informativo"
+        FieldDefs.Add('DescontoItemRTC'      , ftFloat);
+        FieldDefs.Add('FreteItemRTC'         , ftFloat);
+        FieldDefs.Add('AcrescimoItemRTC'     , ftFloat);
+        FieldDefs.Add('LiquidoItemRTC'       , ftFloat);
+        FieldDefs.Add('TituloTributosItemRTC', ftString, 50);
+        FieldDefs.Add('TributosItemRTC'      , ftString, 250);
 
         CreateDataSet;
      end;
@@ -578,6 +616,10 @@ begin
         FieldDefs.Add('VTribEst'   , ftFloat);
         FieldDefs.Add('VTribMun'   , ftFloat);
 
+        FieldDefs.Add('vSegVisivel', ftBoolean);
+        FieldDefs.Add('vOutroVisivel', ftBoolean);
+        FieldDefs.Add('vFreteVisivel', ftBoolean);
+
         // NT 2026.010 - DANFE Reforma Tributária
         FieldDefs.Add('vICMSUFDest'    , ftFloat);
         FieldDefs.Add('vFCPUFDest'     , ftFloat);
@@ -591,6 +633,38 @@ begin
         FieldDefs.Add('vCBSMono'       , ftFloat);
         FieldDefs.Add('vIBSMonoReten'  , ftFloat);
         FieldDefs.Add('vCBSMonoReten'  , ftFloat);
+
+        // NT 2026.010 v1.10 item 4.6: campos de exibição condicionada, em branco sem valor no XML
+        FieldDefs.Add('VFCPRTC'          , ftString, 18);
+        FieldDefs.Add('VFCPSTRTC'        , ftString, 18);
+        FieldDefs.Add('vICMSUFDestRTC'   , ftString, 18);
+        FieldDefs.Add('vFCPUFDestRTC'    , ftString, 18);
+        FieldDefs.Add('qBCMonoRetenRTC'  , ftString, 18);
+        FieldDefs.Add('vICMSMonoRetenRTC', ftString, 18);
+        FieldDefs.Add('vIBSMonoRetenRTC' , ftString, 18);
+        FieldDefs.Add('vCBSMonoRetenRTC' , ftString, 18);
+
+        // NT 2026.010 v1.10 itens 4.10 e 4.11: totais comerciais
+        FieldDefs.Add('VProdRTC'         , ftFloat);
+        FieldDefs.Add('VFreteRTC'        , ftFloat);
+        FieldDefs.Add('VSegRTC'          , ftFloat);
+        FieldDefs.Add('VDescRTC'         , ftFloat);
+        FieldDefs.Add('VOutroRTC'        , ftFloat);
+        FieldDefs.Add('VNFRTC'           , ftFloat);
+
+        // DANFE NFC-e (Manual v6.1): totais e bloco "TRIBUTOS MERAMENTE INFORMATIVOS"
+        FieldDefs.Add('ValorTotalRTC'        , ftFloat);
+        FieldDefs.Add('DescontoRTC'          , ftFloat);
+        FieldDefs.Add('FreteRTC'             , ftFloat);
+        FieldDefs.Add('AcrescimoRTC'         , ftFloat);
+        FieldDefs.Add('ValorAPagarRTC'       , ftFloat);
+        FieldDefs.Add('TrocoRTC'             , ftFloat);
+        FieldDefs.Add('ExibeTributosRTC'     , ftBoolean);
+        FieldDefs.Add('TituloTributosRTC'    , ftString, 100);
+        FieldDefs.Add('SubtituloTributosRTC' , ftString, 100);
+        FieldDefs.Add('TributosRotulosRTC'   , ftString, 500);
+        FieldDefs.Add('TributosValoresRTC'   , ftString, 500);
+        FieldDefs.Add('LegendaTributosRTC'   , ftString, 500);
 
         CreateDataSet;
      end;
@@ -1025,6 +1099,10 @@ begin
       FieldByName('vIBS').AsCurrency    := FNFe.Total.IBSCBSTot.gIBS.vIBS;
       FieldByName('vIS').AsCurrency     := FNFe.Total.ISTot.vIS;
 
+      FieldByName('vSegVisivel').AsBoolean := (FieldByName('vSeg').AsFloat > 0);
+      FieldByName('vOutroVisivel').AsBoolean := (FieldByName('vOutro').AsFloat > 0);
+      FieldByName('vFreteVisivel').AsBoolean := (FieldByName('vFrete').AsFloat > 0);
+
       // NT 2026.010 - DANFE Reforma Tributária
       FieldByName('vICMSUFDest').AsFloat    := vICMSUFDest;
       FieldByName('vFCPUFDest').AsFloat     := vFCPUFDest;
@@ -1041,6 +1119,110 @@ begin
     end;
 
     Post;
+  end;
+
+  CarregaCalculoImpostoRTC;
+end;
+
+procedure TACBrNFeFRClass.CarregaCalculoImpostoRTC;
+var
+  LReportData: TACBrNFeReportData;
+  LComercial: TACBrNFeReportDataTotaisNFe;
+  LTotais: TACBrNFeReportDataTotais;
+  LTributo: TACBrNFeReportDataTributo;
+  LRotulos, LValores: String;
+  I: Integer;
+
+  function ValorRTC(AExibe: Boolean; const AValor: Double; const AFormato: String = ',0.00'): String;
+  begin
+    if AExibe then
+      Result := FormatFloatBr(AValor, AFormato)
+    else
+      Result := '';
+  end;
+
+begin
+  LReportData := TACBrNFeReportData.Create(FDANFEClassOwner, FNFe);
+  try
+    with cdsCalculoImposto do
+    begin
+      Edit;
+
+      // NT 2026.010 v1.10 item 4.6: sem a informação no XML, o campo fica em branco
+      with FNFe.Total.ICMSTot do
+      begin
+        FieldByName('VFCPRTC').AsString        := ValorRTC(LReportData.ExibeCampoFacultativo(vFCP), vFCP);
+        FieldByName('VFCPSTRTC').AsString      := ValorRTC(LReportData.ExibeCampoFacultativo(vFCPST), vFCPST);
+        FieldByName('vICMSUFDestRTC').AsString := ValorRTC(LReportData.ExibeCampoFacultativo(vICMSUFDest), vICMSUFDest);
+        FieldByName('vFCPUFDestRTC').AsString  := ValorRTC(LReportData.ExibeCampoFacultativo(vFCPUFDest), vFCPUFDest);
+
+        // sem retenção, os campos ficam em branco
+        FieldByName('qBCMonoRetenRTC').AsString   := ValorRTC(LReportData.ExibeICMSMonoReten, qBCMonoReten, ',0.0000');
+        FieldByName('vICMSMonoRetenRTC').AsString := ValorRTC(LReportData.ExibeICMSMonoReten, vICMSMonoReten);
+      end;
+
+      with FNFe.Total.IBSCBSTot.gMono do
+      begin
+        FieldByName('vIBSMonoRetenRTC').AsString := ValorRTC(LReportData.ExibeIBSCBSMonoReten, vIBSMonoReten);
+        FieldByName('vCBSMonoRetenRTC').AsString := ValorRTC(LReportData.ExibeIBSCBSMonoReten, vCBSMonoReten);
+      end;
+
+      // NT 2026.010 v1.10 itens 4.10 e 4.11: valores comerciais, já com IBS, CBS e IS.
+      // Sem valores comerciais, os mesmos valores do XML
+      FieldByName('VProdRTC').AsFloat  := FieldByName('VProd').AsFloat;
+      FieldByName('VFreteRTC').AsFloat := FieldByName('VFrete').AsFloat;
+      FieldByName('VSegRTC').AsFloat   := FieldByName('VSeg').AsFloat;
+      FieldByName('VDescRTC').AsFloat  := FieldByName('VDesc').AsFloat;
+      FieldByName('VOutroRTC').AsFloat := FieldByName('VOutro').AsFloat;
+      FieldByName('VNFRTC').AsFloat    := FieldByName('VNF').AsFloat;
+
+      if LReportData.TotaisComerciaisNFe(LComercial) then
+      begin
+        FieldByName('VProdRTC').AsFloat  := LComercial.ValorProdutos;
+        FieldByName('VFreteRTC').AsFloat := LComercial.Frete;
+        FieldByName('VSegRTC').AsFloat   := LComercial.Seguro;
+        FieldByName('VDescRTC').AsFloat  := LComercial.Desconto;
+        FieldByName('VOutroRTC').AsFloat := LComercial.Outras;
+        FieldByName('VNFRTC').AsFloat    := LComercial.ValorNota;
+      end;
+
+      // DANFE NFC-e (Manual v6.1): com os tributos por fora, valores já com IBS, CBS e IS
+      // e Valor a Pagar igual ao vNFTot. Acréscimo = seguro + outras despesas
+      LTotais := LReportData.Totais;
+      FieldByName('ValorTotalRTC').AsFloat  := LTotais.ValorTotal;
+      FieldByName('DescontoRTC').AsFloat    := LTotais.Desconto;
+      FieldByName('FreteRTC').AsFloat       := LTotais.Frete;
+      FieldByName('AcrescimoRTC').AsFloat   := LTotais.Acrescimo;
+      FieldByName('ValorAPagarRTC').AsFloat := LTotais.ValorAPagar;
+      FieldByName('TrocoRTC').AsFloat       := LTotais.Troco;
+
+      // bloco "TRIBUTOS MERAMENTE INFORMATIVOS": rótulos e valores em linhas paralelas.
+      // No modelo 55 os tributos já constam do quadro de totais
+      LRotulos := '';
+      LValores := '';
+      for I := 0 to LReportData.QuantidadeTributos - 1 do
+      begin
+        LTributo := LReportData.Tributo(I);
+        if I > 0 then
+        begin
+          LRotulos := LRotulos + sLineBreak;
+          LValores := LValores + sLineBreak;
+        end;
+        LRotulos := LRotulos + LTributo.Rotulo + ' R$';
+        LValores := LValores + FormatFloatBr(LTributo.Valor, ',0.00');
+      end;
+
+      FieldByName('ExibeTributosRTC').AsBoolean    := (FNFe.Ide.modelo <> 55) and (LReportData.QuantidadeTributos > 0);
+      FieldByName('TituloTributosRTC').AsString    := LReportData.TituloTributos;
+      FieldByName('SubtituloTributosRTC').AsString := LReportData.SubtituloTributos;
+      FieldByName('TributosRotulosRTC').AsString   := LRotulos;
+      FieldByName('TributosValoresRTC').AsString   := LValores;
+      FieldByName('LegendaTributosRTC').AsString   := LReportData.LegendaTributos;
+
+      Post;
+    end;
+  finally
+    LReportData.Free;
   end;
 end;
 
@@ -1198,7 +1380,12 @@ begin
         *)
         FieldByName('ValorAcrescimos').AsString   := FormatFloatBr( Prod.vOutro + Prod.vFrete + Prod.vSeg, ',0.00');
         FieldByName('xPed').AsString              := Prod.xPed;
-        FieldByName('nItemPed').AsString          := Prod.nItemPed;
+		FieldByName('nItemPed').AsString := Prod.nItemPed;
+
+        FieldByName('vSegVisivel').AsBoolean := (Prod.vSeg > 0);
+        FieldByName('vOutroVisivel').AsBoolean := (Prod.vOutro > 0);
+        FieldByName('vFreteVisivel').AsBoolean := (Prod.vFrete > 0);
+        FieldByName('ValorDescontosVisivel').AsBoolean := (FDANFEClassOwner.CalcularValorDescontoItem(FNFe, inItem) > 0);
 
         // NT 2026.010 - DANFE Reforma Tributária
         LDescricao := FDANFEClassOwner.ManterXProd(FNFe, inItem);
@@ -1224,6 +1411,157 @@ begin
         Post;
       end;
     end;
+  end;
+
+  CarregaDadosProdutosRTC;
+end;
+
+procedure TACBrNFeFRClass.CarregaDadosProdutosRTC;
+var
+  inItem: Integer;
+  LReportData: TACBrNFeReportData;
+  LValores: TACBrNFeReportDataItem;
+  LVUnTrib: Double;
+  LMono: TACBrNFeReportDataItemMono;
+  LIS: TACBrNFeReportDataItemIS;
+  LTributosItem: String;
+
+  // Partes "CBS R$ 0,65": espaços internos não separáveis (#160), para que a quebra de
+  // linha do memo aconteça só entre um tributo e outro
+  procedure AdicionarTributoItem(const ATributo: TACBrNFeReportDataTributo);
+  begin
+    if ATributo.Valor <= 0 then
+      Exit;
+
+    if LTributosItem <> '' then
+      LTributosItem := LTributosItem + '  ';
+    LTributosItem := LTributosItem + ATributo.Rotulo + #160'R$'#160 + FormatFloatBr(ATributo.Valor, ',0.00');
+  end;
+
+  // NT 2026.010 v1.10 item 4.4: Ad Rem com alíquota por unidade, sem "%".
+  // Rótulo vazio: posição sem conteúdo
+  procedure DefinirTributoMono(const ATributo: TACBrNFeReportDataMonoTributo; const ACampo: String);
+  var
+    LAliquota, LValor: String;
+  begin
+    LAliquota := '';
+    LValor := '';
+    if (ATributo.Rotulo <> '') then
+    begin
+      LAliquota := FormatFloatBr(ATributo.Aliquota, ',0.00##');
+      if not ATributo.AdRem then
+        LAliquota := LAliquota + '%';
+
+      LValor := FormatFloatBr(ATributo.Valor, ',0.00');
+    end;
+
+    cdsDadosProdutos.FieldByName('Rotulo' + ACampo + 'RTC').AsString := ATributo.Rotulo;
+    cdsDadosProdutos.FieldByName('p' + ACampo + 'RTC').AsString := LAliquota;
+    cdsDadosProdutos.FieldByName('v' + ACampo + 'RTC').AsString := LValor;
+  end;
+
+begin
+  LReportData := TACBrNFeReportData.Create(FDANFEClassOwner, FNFe);
+  try
+    with cdsDadosProdutos do
+    begin
+      First;
+      inItem := 0;
+      while not Eof do
+      begin
+        Edit;
+        with FNFe.Det.Items[inItem] do
+        begin
+          // NT 2026.010 v1.10 itens 4.8 e 4.9: valores comerciais, já com IBS, CBS e IS.
+          // Sem valores comerciais, Item e ValorUnitarioTributavel trazem os valores do XML
+          LValores := LReportData.Item(inItem);
+          LVUnTrib := LReportData.ValorUnitarioTributavel(inItem);
+
+          FieldByName('ValorUnitarioRTC').AsString := FDANFEClassOwner.FormatarValorUnitario(LValores.ValorUnitario);
+          if FDANFEClassOwner is TACBrNFeDANFEClass then
+          begin
+            case TACBrNFeDANFEClass(FDANFEClassOwner).ImprimeValor of
+              iuTributavel:
+                FieldByName('ValorUnitarioRTC').AsString := FDANFEClassOwner.FormatarValorUnitario(LVUnTrib);
+              iuComercialETributavel:
+                if FieldByName('Ucom').AsString <> FieldByName('UTrib').AsString then
+                  FieldByName('ValorUnitarioRTC').AsString := FDANFEClassOwner.ManterValoresUnitarios(LValores.ValorUnitario, LVUnTrib);
+            end;
+          end;
+
+          FieldByName('VProdRTC').AsString := FDANFEClassOwner.ManterVprod(LValores.ValorTotal, Prod.vDesc);
+
+          // DANFE NFC-e (Manual v6.1): desconto, frete, acréscimo e líquido do item
+          FieldByName('DescontoItemRTC').AsFloat  := LValores.Desconto;
+          FieldByName('FreteItemRTC').AsFloat     := LValores.Frete;
+          FieldByName('AcrescimoItemRTC').AsFloat := LValores.Acrescimo;
+          FieldByName('LiquidoItemRTC').AsFloat   := LValores.ValorLiquido;
+
+          // linha "Meramente informativo" do DANFE NFC-e, conforme ExibeTotalTributosItem
+          LTributosItem := '';
+          if (FNFe.Ide.modelo <> 55) and FDANFEClassOwner.ExibeTotalTributosItem then
+          begin
+            AdicionarTributoItem(LValores.CBS);
+            AdicionarTributoItem(LValores.IBS);
+            AdicionarTributoItem(LValores.ISel);
+          end;
+
+          FieldByName('TributosItemRTC').AsString := LTributosItem;
+          if LTributosItem <> '' then
+            FieldByName('TituloTributosItemRTC').AsString := LReportData.TituloTributosItem;
+
+          // NT 2026.010 v1.10 item 4.4: sem monofasia, os mesmos valores do gIBSCBS
+          FieldByName('vBCIBSCBSRTC').AsString    := FieldByName('vBCIBSCBS').AsString;
+          FieldByName('RotuloIBSUFRTC').AsString  := 'IBS UF';
+          FieldByName('pIBSUFRTC').AsString       := FieldByName('pIBSUF').AsString + '%';
+          FieldByName('vIBSUFRTC').AsString       := FieldByName('vIBSUF').AsString;
+          FieldByName('RotuloIBSMunRTC').AsString := 'IBS MUN';
+          FieldByName('pIBSMunRTC').AsString      := FieldByName('pIBSMun').AsString + '%';
+          FieldByName('vIBSMunRTC').AsString      := FieldByName('vIBSMun').AsString;
+          FieldByName('RotuloCBSRTC').AsString    := 'CBS';
+          FieldByName('pCBSRTC').AsString         := FieldByName('pCBS').AsString + '%';
+          FieldByName('vCBSRTC').AsString         := FieldByName('vCBS').AsString;
+
+          // item monofásico: base, alíquota e valor do grupo gIBSCBSMono
+          LMono := LReportData.ItemMonofasico(inItem);
+          if LMono.Monofasico then
+          begin
+            if LMono.BaseAdRem then
+              FieldByName('vBCIBSCBSRTC').AsString := FDANFEClassOwner.FormatarQuantidade(LMono.Base)
+            else
+              FieldByName('vBCIBSCBSRTC').AsString := FormatFloatBr(LMono.Base, ',0.00');
+
+            DefinirTributoMono(LMono.IBSUF, 'IBSUF');
+            DefinirTributoMono(LMono.IBSMun, 'IBSMun');
+            DefinirTributoMono(LMono.CBS, 'CBS');
+          end;
+
+          // NT 2026.010 v1.10 item 4.5: sem IS Ad Rem, os mesmos valores do XML
+          FieldByName('ISAdRemRTC').AsString := '';
+          FieldByName('vBCISRTC').AsString   := FieldByName('vBCIS').AsString;
+          FieldByName('pISRTC').AsString     := FieldByName('pIS').AsString + '%';
+
+          // o Ad Rem identifica a unidade tributável
+          LIS := LReportData.ItemIS(inItem);
+          if LIS.AdRem then
+            FieldByName('ISAdRemRTC').AsString := sLineBreak + '[IS Ad Rem ' +
+              FDANFEClassOwner.FormatarQuantidade(LIS.qTrib) + ' ' + LIS.uTrib + ' x ' +
+              FormatFloatBr(LIS.adRemIS, ',0.00##') + ']';
+
+          // sem Ad Valorem, as colunas do IS mostram a quantidade e o valor por unidade, sem "%"
+          if LIS.ColunasAdRem then
+          begin
+            FieldByName('vBCISRTC').AsString := FDANFEClassOwner.FormatarQuantidade(LIS.qTrib);
+            FieldByName('pISRTC').AsString   := FormatFloatBr(LIS.adRemIS, ',0.00##');
+          end;
+        end;
+        Post;
+        Next;
+        Inc(inItem);
+      end;
+    end;
+  finally
+    LReportData.Free;
   end;
 end;
 
@@ -1535,7 +1873,7 @@ begin
       //  FieldByName('MensagemFiscal').AsString := ACBrStr('ÁREA DE MENSAGEM FISCAL');
 
       if EstaVazio(FNFe.infNFeSupl.urlChave) then
-        FieldByName('URL').AsString := TACBrNFe(DANFEClassOwner.ACBrNFe).GetURLConsultaNFCe(FNFe.Ide.cUF, FNFe.Ide.tpAmb, FNFe.infNFe.Versao)
+        FieldByName('URL').AsString := TACBrNFe(DANFEClassOwner.ACBrNFe).GetURLConsultaNFCe(FNFe)
       else
         FieldByName('URL').AsString := FNFe.infNFeSupl.urlChave;
 
@@ -1728,7 +2066,7 @@ var
     LMensagem := cdsParametros.FieldByName('Mensagem0').AsString;
     if LMensagem <> '' then
       LMensagem := LMensagem + sLineBreak;
-      
+
     LMensagem := LMensagem + ACBrStr( AMensagem );
     cdsParametros.FieldByName('Mensagem0').AsString := Trim( LMensagem );
   end;
@@ -2421,6 +2759,37 @@ procedure TACBrNFeFRClass.frxReportBeforePrint(Sender: TfrxReportComponent);
 var
   qrcode: String;
   CpTituloReport, CpLogomarca, CpDescrProtocolo, CpTotTrib, CpContingencia1, CpContingencia2 : TfrxComponent;
+  procedure DefinirVisivel(const ANome: String; AVisivel: Boolean);
+  var
+    LComponente: TfrxComponent;
+  begin
+    LComponente := frxReport.FindObject(ANome);
+    if Assigned(LComponente) then
+      LComponente.Visible := AVisivel;
+  end;
+
+  procedure AjustarBandasRTC;
+  var
+    LImprimeDescAcresc: Boolean;
+  begin
+    // so no layout com o bloco de tributos (DANFeNFCe5_00.fr3); layouts antigos ficam como estao
+    if not Assigned(frxReport.FindObject('TributosRTC')) then
+      Exit;
+
+    // visibilidade definida aqui para nao depender do script do relatorio
+    DefinirVisivel('TributosRTC', cdsCalculoImposto.FieldByName('ExibeTributosRTC').AsBoolean);
+    DefinirVisivel('DTotDesconto', cdsCalculoImposto.FieldByName('DescontoRTC').AsFloat > 0);
+    DefinirVisivel('DTotFrete', cdsCalculoImposto.FieldByName('FreteRTC').AsFloat > 0);
+    DefinirVisivel('DTotOutros', cdsCalculoImposto.FieldByName('AcrescimoRTC').AsFloat > 0);
+
+    // os valores zerados de cada item ja sao tratados pelo Filter das bandas
+    LImprimeDescAcresc := cdsParametros.FieldByName('ImprimeDescAcrescItem').AsInteger = 1;
+    DefinirVisivel('DadosDesconto', LImprimeDescAcresc);
+    DefinirVisivel('DadosAcrescimo', LImprimeDescAcresc);
+    DefinirVisivel('DAcreOutros', LImprimeDescAcresc);
+    DefinirVisivel('DadosLiquido', LImprimeDescAcresc);
+  end;
+
   procedure MontarDanfce;
   begin
     CpTituloReport := frxReport.FindObject('ReportTitle1');
@@ -2455,6 +2824,8 @@ var
     CpContingencia2 := frxReport.FindObject('ChildContingenciaIdentificacao');
     if Assigned(CpContingencia2) then
       CpContingencia2.Visible := FNFe.Ide.tpEmis <> teNormal;
+
+    AjustarBandasRTC;
   end;
 begin
 

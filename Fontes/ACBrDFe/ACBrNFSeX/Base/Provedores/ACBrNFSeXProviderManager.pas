@@ -139,6 +139,7 @@ uses
   ISSSJP.Provider,
   ISSVitoria.Provider,
   Kalana.Provider,
+  Keep.Provider,
   Lexsom.Provider,
   Libre.Provider,
   Link3.Provider,
@@ -163,6 +164,7 @@ uses
   Saatri.Provider,
   SafeWeb.Provider,
   Sam.Provider,
+  Setfocus.Provider,
   SH3.Provider,
   Siam.Provider,
   SiapNet.Provider,
@@ -580,6 +582,7 @@ begin
       proISSSJP:      Result := TACBrNFSeProviderISSSJP.Create(ACBrNFSe);
       proISSVitoria:  Result := TACBrNFSeProviderISSVitoria200.Create(ACBrNFSe);
       proKalana:      Result := TACBrNFSeProviderKalana.Create(ACBrNFSe);
+      proKeep:        Result := TACBrNFSeProviderKeep.Create(ACBrNFSe);
       proLexsom:      Result := TACBrNFSeProviderLexsom.Create(ACBrNFSe);
       proLibre:       Result := TACBrNFSeProviderLibre204.Create(ACBrNFSe);
       proLink3:       Result := TACBrNFSeProviderLink3200.Create(ACBrNFSe);
@@ -668,6 +671,8 @@ begin
             Result := nil;
         end;
       end;
+
+      proSetfocus: Result := TACBrNFSeProviderSetfocus.Create(ACBrNFSe);
 
       proSaatri:
         begin

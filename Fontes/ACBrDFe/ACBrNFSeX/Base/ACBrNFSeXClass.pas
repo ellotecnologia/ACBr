@@ -95,6 +95,7 @@ type
     FtpBM: string;
     FvCalcBM: Double;
     FvTotalRet: Double;
+    FvCalcAjusteBCISSQN: Double;
   public
     property BaseCalculo: Double read FBaseCalculo write FBaseCalculo;
     property Aliquota: Double read FAliquota write FAliquota;
@@ -105,6 +106,8 @@ type
     property tpBM: string read FtpBM write FtpBM;
     property vCalcBM: Double read FvCalcBM write FvCalcBM;
     property vTotalRet: Double read FvTotalRet write FvTotalRet;
+    // vCalcDR -> vCalcAjusteBCISSQN
+    property vCalcAjusteBCISSQN: Double read FvCalcAjusteBCISSQN write FvCalcAjusteBCISSQN;
   end;
 
   // Provedor PadraoNacional
@@ -1186,6 +1189,7 @@ type
     FnItemPed: String;
     FCodigoAnexoCnae: string;
     FCodigoTributacaoNacional: string;
+    FcAtvSN: TcAtvSN;
 
     procedure SetItemServico(Value: TItemServicoCollection);
     procedure SetDeducao(const Value: TDeducaoCollection);
@@ -1248,6 +1252,7 @@ type
     property Evento: TEvento read FEvento write FEvento;
     property ExplRod: TExplRod read FExplRod write FExplRod;
     property infoCompl: TinfoCompl read FinfoCompl write FinfoCompl;
+    property cAtvSN: TcAtvSN read FcAtvSN write FcAtvSN;
 
     // Provedor CTAConsult
     property Imposto: TImpostoCollection read FImposto write SetImposto;
@@ -1320,6 +1325,7 @@ type
     FValorReceitaBruta: Double;
     FAnexo: string;
     FDataInicioAtividade: TDateTime;
+    FregApIBSCBSSN: TregApIBSCBSSN;
   public
     constructor Create;
     destructor Destroy; override;
@@ -1342,6 +1348,8 @@ type
     property ValorReceitaBruta: Double read FValorReceitaBruta write FValorReceitaBruta;
     property Anexo: string read FAnexo write FAnexo;
     property DataInicioAtividade: TDateTime read FDataInicioAtividade write FDataInicioAtividade;
+    // Provedor Padrao Nacional
+    property regApIBSCBSSN: TregApIBSCBSSN read FregApIBSCBSSN write FregApIBSCBSSN;
   end;
 
   TDadosTomador = class(TObject)
@@ -1420,7 +1428,7 @@ type
     FTipo: Integer;
     FReformaCivil: TnfseSimNao;
     FLocalConstrucao: string;
-    FCib: Integer;
+    FCib: string;
     FDataInicio: TDateTime;
     Finfobrasopcao: Integer;
   public
@@ -1446,7 +1454,7 @@ type
     property ReformaCivil: TnfseSimNao read FReformaCivil write FReformaCivil;
     { LocalConstrucao ser trocado por Endereco da classe TEndereco}
     property LocalConstrucao: string read FLocalConstrucao write FLocalConstrucao;
-    property Cib: Integer read FCib write FCib;
+    property Cib: string read FCib write FCib;
 
     // Provedor Conam
     property DataInicio: TDateTime read FDataInicio write FDataInicio;
@@ -1711,6 +1719,7 @@ type
     Fuf: TUF;
     Fmun: TMun;
     Ffed: TFed;
+    FvReceitaBrutaSN: Double;
   public
     constructor Create;
     destructor Destroy; override;
@@ -1718,8 +1727,11 @@ type
     property vBC: Double read FvBC write FvBC;
     property vCalcReeRepRes: Double read FvCalcReeRepRes write FvCalcReeRepRes;
     // PadraoNacional - NT 009
+    //  vCalcReeRepRes ->  vCalcAjusteBCIBSCBS
     property vCalcAjusteBCIBSCBS: Double read FvCalcAjusteBCIBSCBS write FvCalcAjusteBCIBSCBS;
+    // vCalcDedRedIBSCBS -> vCalcAjusteBCLocImoveis
     property vCalcAjusteBCLocImoveis: Double read FvCalcAjusteBCLocImoveis write FvCalcAjusteBCLocImoveis;
+    property vReceitaBrutaSN: Double read FvReceitaBrutaSN write FvReceitaBrutaSN;
 
     property uf: TUF read Fuf write Fuf;
     property mun: TMun read Fmun write Fmun;
@@ -1846,6 +1858,21 @@ type
     property vCBS: Double read FvCBS write FvCBS;
   end;
 
+  { TgTribSN }
+  // PadraoNacional
+  TgTribSN = class(TObject)
+  private
+    FpIBSSN: Double;
+    FvIBSSN: Double;
+    FpCBSSN: Double;
+    FvCBSSN: Double;
+  public
+    property pIBSSN: Double read FpIBSSN write FpIBSSN;
+    property vIBSSN: Double read FvIBSSN write FvIBSSN;
+    property pCBSSN: Double read FpCBSSN write FpCBSSN;
+    property vCBSSN: Double read FvCBSSN write FvCBSSN;
+  end;
+
   { TtotCIBS }
   // PadraoNacional
   TtotCIBS = class(TObject)
@@ -1856,6 +1883,7 @@ type
     FgTribCompraGov: TgTribCompraGov;
     FgIBS: TgIBS;
     FgCBS: TgCBS;
+    FgTribSN: TgTribSN;
   public
     constructor Create;
     destructor Destroy; override;
@@ -1866,6 +1894,7 @@ type
     property gTribCompraGov: TgTribCompraGov read FgTribCompraGov write FgTribCompraGov;
     property gIBS: TgIBS read FgIBS write FgIBS;
     property gCBS: TgCBS read FgCBS write FgCBS;
+    property gTribSN: TgTribSN read FgTribSN write FgTribSN;
   end;
 
   { TCompGov }
@@ -1904,6 +1933,19 @@ type
     property UFLocalidadeIncid: string read FUFLocalidadeIncid write FUFLocalidadeIncid;
   end;
 
+  { TemitRepres }
+
+  TemitRepres = class(TObject)
+  private
+    FindRepres: string;
+    FCNPJ: string;
+    FCPF: string;
+  public
+    property indRepres: string read FindRepres write FindRepres;
+    property CNPJ: string read FCNPJ write FCNPJ;
+    property CPF: string read FCPF write FCPF;
+  end;
+
   { TinfNFSe }
   // PadraoNacional
   TinfNFSe = class(TObject)
@@ -1920,6 +1962,7 @@ type
     FverAplic: string;
     FambGer: TambGer;
     FverCalcIBSCBS: string;
+    FemitRepres: TemitRepres;
     FtpEmis: TtpEmis;
     FprocEmi: TprocEmi;
     FcStat: Integer;
@@ -1947,6 +1990,7 @@ type
     property verAplic: string read FverAplic write FverAplic;
     property ambGer: TambGer read FambGer write FambGer;
     property verCalcIBSCBS: string read FverCalcIBSCBS write FverCalcIBSCBS;
+    property emitRepres: TemitRepres read FemitRepres write FemitRepres;
     property tpEmis: TtpEmis read FtpEmis write FtpEmis;
     property procEmi: TprocEmi read FprocEmi write FprocEmi;
     property cStat: Integer read FcStat write FcStat;
@@ -2120,6 +2164,7 @@ type
   TgIBSCBS = class(TObject)
   private
     FCST: TCSTIBSCBS;
+    FDescricaoCST: string;
     FcClassTrib: string;
     FcCredPres: TcCredPres;
     FgTribRegular: TgTribRegular;
@@ -2129,6 +2174,8 @@ type
     destructor Destroy; override;
 
     property CST: TCSTIBSCBS read FCST write FCST;
+    // Sintese
+    property DescricaoCST: string read FDescricaoCST write FDescricaoCST;
     property cClassTrib: string read FcClassTrib write FcClassTrib;
     property cCredPres: TcCredPres read FcCredPres write FcCredPres;
     property gTribRegular: TgTribRegular read FgTribRegular write FgTribRegular;
@@ -2200,16 +2247,29 @@ type
     property documentos: TdocumentosCollection read Fdocumentos write Setdocumentos;
   end;
 
+  { TgIBSCBSAjuste }
+  // PadraoNacional
+  TgIBSCBSAjuste = class(TObject)
+  private
+    FvIBS: Double;
+    FvCBS: Double;
+  public
+    property vIBS: Double read FvIBS write FvIBS;
+    property vCBS: Double read FvCBS write FvCBS;
+  end;
+
   { Ttrib }
   // PadraoNacional
   Ttrib = class(TObject)
   private
     FgIBSCBS: TgIBSCBS;
+    FgIBSCBSAjuste: TgIBSCBSAjuste;
   public
     constructor Create;
     destructor Destroy; override;
 
     property gIBSCBS: TgIBSCBS read FgIBSCBS write FgIBSCBS;
+    property gIBSCBSAjuste: TgIBSCBSAjuste read FgIBSCBSAjuste write FgIBSCBSAjuste;
   end;
 
   { Tvalorestrib }
@@ -2735,6 +2795,8 @@ type
     FQtdReg50: Integer;
     FValReg30: Double;
     FchNFSeRej: string;
+    FtpNFCredito: TtpNFCredito;
+    FtpNFDebito: TtpNFDebito;
 
     procedure Setemail(const Value: TemailCollection);
     procedure SetInformacoesComplementares(const Value: string);
@@ -2873,6 +2935,8 @@ type
     property cMotivoEmisTI: TcMotivoEmisTI read FcMotivoEmisTI write FcMotivoEmisTI;
     property cLocEmi: string read FcLocEmi write FcLocEmi;
     property chNFSeRej: string read FchNFSeRej write FchNFSeRej;
+    property tpNFDebito: TtpNFDebito read FtpNFDebito write FtpNFDebito;
+    property tpNFCredito: TtpNFCredito read FtpNFCredito write FtpNFCredito;
 
     // Reforma Tributaria
     property IBSCBS: TIBSCBSDPS read FIBSCBS write FIBSCBS;
@@ -3760,6 +3824,7 @@ constructor TinfNFSe.Create;
 begin
   inherited Create;
   FcLocIncid := 0;
+  FemitRepres := TemitRepres.Create;
   Femit := TDadosPessoa.Create;
   Fvalores := TValoresNfse.Create;
   FIBSCBS := TIBSCBSNfse.Create;
@@ -3767,6 +3832,7 @@ end;
 
 destructor TinfNFSe.Destroy;
 begin
+  FemitRepres.Free;
   Femit.Free;
   Fvalores.Free;
   FIBSCBS.Free;
@@ -3933,11 +3999,13 @@ begin
   inherited Create;
 
   FgIBSCBS := TgIBSCBS.Create;
+  FgIBSCBSAjuste := TgIBSCBSAjuste.Create;
 end;
 
 destructor Ttrib.Destroy;
 begin
   FgIBSCBS.Free;
+  FgIBSCBSAjuste.Free;
 
   inherited Destroy;
 end;
@@ -3990,6 +4058,7 @@ begin
   FgTribCompraGov := TgTribCompraGov.Create;
   FgIBS := TgIBS.Create;
   FgCBS := TgCBS.Create;
+  FgTribSN := TgTribSN.Create;
 end;
 
 destructor TtotCIBS.Destroy;
@@ -3998,6 +4067,7 @@ begin
   FgTribCompraGov.Free;
   FgIBS.Free;
   FgCBS.Free;
+  FgTribSN.Free;
 
   inherited Destroy;
 end;

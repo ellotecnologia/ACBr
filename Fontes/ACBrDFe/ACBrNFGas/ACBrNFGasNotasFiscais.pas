@@ -436,7 +436,7 @@ end;
 function TNotaFiscal.LerArqIni(const AIniString: string): Boolean;
 begin
   FNFGasIniR.VersaoDF := FConfiguracoes.Geral.VersaoDF;
-  FNFGasIniR.Ambiente := Integer(FConfiguracoes.WebServices.Ambiente);
+  FNFGasIniR.Ambiente := StrToIntDef(TipoAmbienteToStr(FConfiguracoes.WebServices.Ambiente), 2);
   FNFGasIniR.tpEmis := FConfiguracoes.Geral.FormaEmissaoCodigo;
 
   FNFGasIniR.LerIni(AIniString);
@@ -891,7 +891,10 @@ begin
 
   while N > 0 do
   begin
-    P := Pos('</NFGasProc>', XMLStr);
+    P := Pos('</nfgasProc>', XMLStr);
+
+    if P <= 0 then
+      P := Pos('</NFGasProc>', XMLStr);
 
     if P <= 0 then
       P := Pos('</procNFGas>', XMLStr);  // NFGas obtida pelo Portal da Receita

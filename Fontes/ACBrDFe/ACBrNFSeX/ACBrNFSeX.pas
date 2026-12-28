@@ -49,6 +49,9 @@ resourcestring
 
 type
   EACBrNFSeException = class(EACBrDFeException);
+  EACBrNFSeConfiguracaoInvalidaException = class(EACBrNFSeException);
+  EACBrNFSeProvedorNaoDefinidoException = class(EACBrNFSeConfiguracaoInvalidaException);
+  EACBrNFSeCodigoMunicipioIBGEInvalidoException = class(EACBrNFSeConfiguracaoInvalidaException);
 
   { TACBrNFSe }
   {$IFDEF RTL230_UP}
@@ -228,6 +231,7 @@ uses
   ACBrUtil.Strings,
   ACBrUtil.Compatibilidade,
   ACBrDFeSSL,
+  ACBrDFeUtil,
   ACBrNFSeXProviderManager;
 
 {$R ACBrNFSeXServicos.res}
@@ -391,7 +395,7 @@ var
 
   function NomeXmlPadraoNacional: string;
   begin
-    Result := OnlyNumber(ANFSe.infNFSe.ID);
+    Result := RemoverLiteralChave(ANFSe.infNFSe.ID);
   end;
 begin
   if ANFSe = nil then

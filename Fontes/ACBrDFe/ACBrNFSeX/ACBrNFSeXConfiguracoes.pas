@@ -619,25 +619,21 @@ begin
 
   {
     Verifica se o componente esta configurado com o layout PadraoNacionalv1 ou
-    PadraoNacionalv101.
+    PadraoNacionalv101 ou PadraoNacionalv102.
   }
-  if (FLayoutNFSe = lnfsPadraoNacionalv1) or
-     (FLayoutNFSe = lnfsPadraoNacionalv101) then
+  if (FLayoutNFSe <> lnfsProvedor) then
   begin
     FxProvedor := 'PadraoNacional';
     FProvedor := proPadraoNacional;
-    FVersao := ve100;
-
-    if FLayoutNFSe = lnfsPadraoNacionalv101 then
-      FVersao := ve101;
+    FVersao := LayoutNFSeToVersao(FLayoutNFSe);
   end;
 
   if (FxMunicipio <> '') and (FxProvedor = '') and (FLayoutNFSe = lnfsProvedor) then
-    raise EACBrNFSeException.Create('CodIBGE/Município: [' + CodIBGE +'/'+FxMunicipio +
+    raise EACBrNFSeProvedorNaoDefinidoException.Create('CodIBGE/Município: [' + CodIBGE +'/'+FxMunicipio +
             '] não está associado a nenhum Provedor.');
 
   if FProvedor = proNenhum then
-    raise EACBrNFSeException.Create('Código do Município [' + CodIBGE +
+    raise EACBrNFSeCodigoMunicipioIBGEInvalidoException.Create('Código do Município [' + CodIBGE +
             '] não Encontrado.');
 
   ACBrNFSeXLocal.SetProvider;

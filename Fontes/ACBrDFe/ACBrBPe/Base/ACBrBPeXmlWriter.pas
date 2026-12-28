@@ -57,6 +57,7 @@ type
     FValidarInscricoes: boolean;
     FValidarListaServicos: boolean;
     FCamposFatObrigatorios: boolean;
+    FGerargIBSCBSEgTribSN: TGerargIBSCBSEgTribSN;
 
   public
     property AjustarTagNro: boolean read FAjustarTagNro write FAjustarTagNro;
@@ -67,6 +68,7 @@ type
     property ValidarInscricoes: boolean read FValidarInscricoes write FValidarInscricoes;
     property ValidarListaServicos: boolean read FValidarListaServicos write FValidarListaServicos;
     property CamposFatObrigatorios: boolean read FCamposFatObrigatorios write FCamposFatObrigatorios;
+    property GerargIBSCBSEgTribSN: TGerargIBSCBSEgTribSN read FGerargIBSCBSEgTribSN write FGerargIBSCBSEgTribSN;
   end;
 
   TBPeXmlWriter = class(TDFeRTCXmlWriter)
@@ -180,6 +182,7 @@ begin
   TBPeXmlWriterOptions(Opcoes).ValidarInscricoes := False;
   TBPeXmlWriterOptions(Opcoes).ValidarListaServicos := False;
   TBPeXmlWriterOptions(Opcoes).CamposFatObrigatorios := True;
+  TBPeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN := fggSomentegIBSCBS;
 
   FBPe := AOwner;
 end;
@@ -234,9 +237,6 @@ begin
   Result := False;
   FpGerarGrupoIBSCBSTot := False;
 
-  NrOcorrgIBSTot := 0;
-  NrOcorrgCBSTot := 0;
-  NrOcorrgMonoTot := 0;
   case ModeloDF of
     moBPe: ModelosDFe := mdfBPe;
     moBPeTM:
@@ -249,8 +249,51 @@ begin
   end;
 
   tpNFDebito := ACBrDFe.Conversao.tdNenhum;
+  NrOcorrgIBSTot := 1;
+  NrOcorrgCBSTot := 1;
+
+  case TBPeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN of
+    fggNunca:
+      begin
+        GerargIBSCBS := False;
+        GerargIBSSN := False;
+        GerargCBSSN := False;
+      end;
+    fggSempre:
+      begin
+        GerargIBSCBS := True;
+        GerargIBSSN := True;
+        GerargCBSSN := True;
+      end;
+    fggSomentegIBSCBS:
+      begin
+        GerargIBSCBS := True;
+        GerargIBSSN := False;
+        GerargCBSSN := False;
+      end;
+  else
+    begin
+      GerargIBSCBS := not ((BPe.Emit.CRT in [crtSimplesNacional]) and
+                           (BPe.Emit.tpRegimeIBSCBS = trNenhum));
+
+      GerargIBSSN :=
+        ((BPe.Emit.CRT = crtSimplesNacional) and
+         (BPe.Emit.tpRegimeIBSCBS = trNenhum)) or
+        ((BPe.Emit.CRT = crtRegimeNormal) and
+         (BPe.Emit.tpRegimeIBSCBS = trNormalPendenteCRT1SemRegimeRegular));
+
+      GerargCBSSN :=
+        ((BPe.Emit.CRT in [crtSimplesNacional, crtSimplesExcessoReceita]) and
+         (BPe.Emit.tpRegimeIBSCBS = trNenhum)) or
+        ((BPe.Emit.CRT = crtRegimeNormal) and
+         (BPe.Emit.tpRegimeIBSCBS in [trNormalPendenteCRT1SemRegimeRegular,
+                                      trNormalPendenteCRT2SemRegimeRegular]));
+    end;
+  end;
 
   ListaDeAlertas.Clear;
+  if (TBPeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN in [fggNunca, fggSempre])then
+    ListaDeAlertas.Add('GerargIBSCBSEgTribSN: os valores fggNunca e fggSempre estão obsoletos. Use fggPelasRegrasNT ou fggSomentegIBSCBS');
 
   {
     Os campos abaixo tem que ser os mesmos da configuração
@@ -282,7 +325,11 @@ begin
 
   if BPe.procBPe.nProt <> '' then
   begin
-    xmlNode := FDocument.CreateElement('BPeProc', 'http://www.portalfiscal.inf.br/bpe');
+    if BPe.ide.tpBPe = tbBPeTM then
+      xmlNode := FDocument.CreateElement('bpeTMProc', 'http://www.portalfiscal.inf.br/bpe')
+    else
+      xmlNode := FDocument.CreateElement('bpeProc', 'http://www.portalfiscal.inf.br/bpe');
+
     xmlNode.SetAttribute('versao', FloatToString(BPe.infBPe.Versao, '.', '#0.00'));
     xmlNode.AppendChild(BPeNode);
     FDocument.Root := xmlNode;

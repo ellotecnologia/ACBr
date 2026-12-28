@@ -724,6 +724,7 @@ begin
     FCTeW.Opcoes.QuebraLinha := Configuracoes.WebServices.QuebradeLinha;
     FCTeW.Opcoes.NormatizarMunicipios  := Configuracoes.Arquivos.NormatizarMunicipios;
     FCTeW.Opcoes.PathArquivoMunicipios := Configuracoes.Arquivos.PathArquivoMunicipios;
+    FCTeW.Opcoes.GerargIBSCBSEgTribSN := Configuracoes.Geral.GerargIBSCBSEgTribSN;
 {$Else}
     FCTeW.Gerador.Opcoes.FormatoAlerta  := Configuracoes.Geral.FormatoAlerta;
     FCTeW.Gerador.Opcoes.RetirarAcentos := Configuracoes.Geral.RetirarAcentos;
@@ -896,7 +897,7 @@ end;
 function Conhecimento.LerArqIni(const AIniString: String): Boolean;
 begin
   FCTeIniR.VersaoDF := FConfiguracoes.Geral.VersaoDF;
-  FCTeIniR.Ambiente := Integer(FConfiguracoes.WebServices.Ambiente);
+  FCTeIniR.Ambiente := StrToInt(TipoAmbienteToStr(FConfiguracoes.WebServices.Ambiente));
   FCTeIniR.tpEmis := FConfiguracoes.Geral.FormaEmissaoCodigo;
 
   FCTeIniR.LerIni(AIniString);

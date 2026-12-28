@@ -42,6 +42,50 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+24/12/2026
+
+-- ACBrLibNFSeTestCase,ACBrLibNFSe-Changelog --
+[-] [ACBr-9520] Substitui THandle(0) por nil, nos testes remanescentes.
+[-] Corrige changelog adicionado a tarefas de 23/12/2026
+  Por: doszapro
+
+-- ACBrLibNFSe --
+[-] ACBR-9520 - Adiciona flag de debug no perfil Linux-x86_64-MT-DEBUG
+[*] Ajuste necessário para Jenkins
+  Por: doszapro
+  
+23/12/2026
+-- ACBrLibNFSeStaticImportMT.pas --
+[-] ACBR-9520 - Substitui TLibHandle por pointer
+[*] Esta mudança visa corrigir erro de compilação de diferentes tipos THandle e TLibHandle;
+
+-- ACBrLibNFSe --
+[+] Adiciona modo de compilacao Linux-x86_64-MT-DEBUG;
+[+] Ajusta LPR para usar o HeapTrace no lugar de cmem (C memory Manager) quando a diretiva DEBUG estiver habilitada no Unix;
+[*] Heaptrc também é um gerenciador de memória, e por isso não pode ser usado juntamente com cmem;
+[*] https://www.freepascal.org/daily/doc/rtl/heaptrc/setheaptraceoutput.html
+
+-- ACBrLibNFSeTestCase --
+
+[+] Agora testes unitários inclui modo de compilação para Windows e Linux!
+[+] Adiciona modo de compilação para Linux-x86_64-MT
+[+] Configura opções no linker para vincular a acbrlibnfse64.so no Linux;
+[+] Configura automaticamente a variável de ambiente LD_LIBRARY_PATH;
+[*] Sobrescreve a variável LD_LIBRARY_PATH, mas preserva o valor original;
+[*] Esta configuração permite a execução dos testes unitários no Linux (sem configuração adicional);
+ Por: doszapro 
+
+-- ACBrLibNFSeBase --
+[+] ACBR-9520 - Adiciona tratamento para as exceções da família EACBrNFSeConfiguracaoInvalidaException no método ACBrLibNFSe.inicializar
+    Registra no log as exceções que levaram a falha de inicialização.
+-- ACBrLibNFSeConsts, ACBrLibNFSeTestCase --
+[+] Atualiza numero de compilação da lib;
+[+] ACBR-9520 - Adiciona testes unitários para as exceçoes da família EACBrNFSeConfiguracaoInvalidaException;
+[-] Limpa arquivo ACBrLib.ini antes de cada execução dos testes unitários;
+[-] Corrige mensagens incorretas nos testes unitários;
+[-] Previne "double free" no método NFSE_Finalizar.
+  Por: doszapro
+
 27/11/2026
 -- ACBrLibNFSeMT, ACBrLibNFSeST, ACBrLibNFSeStaticImport, ACBrLibNFSeStaticImportMT --
 [-] ACBR-10178 - Corrige a convenção de chamada (stdcall/cdecl) na implementação de NFSE_ConsultarDFePorCNPJCPFNSU e NFSE_ConsultarDFePorChave, que impedia a compilação com STDCALL.

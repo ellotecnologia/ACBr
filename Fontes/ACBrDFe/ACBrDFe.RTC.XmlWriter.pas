@@ -45,6 +45,35 @@ uses
   ACBrDFe.RTC.Classes;
 
 type
+  TNFeIndicadoresMonofasia = record
+    CST: string[3];
+    Classificacao: string[6];
+    Inicio, Fim: string[10];
+    Monofasica, NFe, NFCe: Boolean;
+    Padrao, Retencao, Retido, BioDiferenca: Boolean;
+  end;
+
+const
+  // Fonte: https://dfe-portal.svrs.rs.gov.br/DFE/ClassificacaoTributaria
+  // IndMonoVal corresponde a ind_gMonoPadrao; IndMonoRetem a ind_gMonoReten.
+  // A atualizacao desta tabela exige nova conferencia dos indicadores oficiais.
+  CIndicadoresMonofasia: array[0..6] of TNFeIndicadoresMonofasia = (
+    (CST: '620'; Classificacao: '620001'; Inicio: '2025-05-05'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: False; Padrao: True; Retencao: False; Retido: False; BioDiferenca: False),
+    (CST: '620'; Classificacao: '620002'; Inicio: '2025-05-05'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: False; Padrao: True; Retencao: True; Retido: False; BioDiferenca: False),
+    (CST: '620'; Classificacao: '620003'; Inicio: '2025-05-05'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: False; Padrao: False; Retencao: False; Retido: False; BioDiferenca: False),
+    (CST: '620'; Classificacao: '620004'; Inicio: '2025-05-05'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: False; Padrao: False; Retencao: False; Retido: True; BioDiferenca: True),
+    (CST: '620'; Classificacao: '620005'; Inicio: '2025-05-05'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: False; Padrao: False; Retencao: False; Retido: True; BioDiferenca: True),
+    (CST: '620'; Classificacao: '620006'; Inicio: '2025-05-05'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: True; Padrao: False; Retencao: False; Retido: True; BioDiferenca: False),
+    (CST: '620'; Classificacao: '620007'; Inicio: '2026-01-01'; Fim: '';
+     Monofasica: True; NFe: True; NFCe: False; Padrao: False; Retencao: False; Retido: False; BioDiferenca: False));
+
+type
   { TDFeRTCXmlWriter }
 
   TDFeRTCXmlWriter = class(TACBrXmlWriter)
@@ -58,10 +87,16 @@ type
     FNrOcorrgCBSTot: Integer;
     FNrOcorrgMonoTot: Integer;
     FGerargIBSCBS: Boolean;
-    FGerarGIBSSNZerado: Boolean;
-    FGerarGCBSSNZerado: Boolean;
+    FGerargIBSSN: Boolean;
+    FGerargCBSSN: Boolean;
+    FGerargIBSMonoAdValorem: Boolean;
+    FGerargCBSMonoAdValorem: Boolean;
+    FDataEmissao: TDateTime;
   protected
     function CreateOptions: TACBrXmlWriterOptions; override;
+
+    function ConsultarMonofasia(const IBSCBS: TIBSCBS;
+      out Indicadores: TNFeIndicadoresMonofasia): Boolean;
   public
     constructor Create;
 
@@ -82,6 +117,8 @@ type
 
     function Gerar_gIBSCBS(gIBSCBS: TgIBSCBS): TACBrXmlNode;
     function Gerar_gIBSCBSNFeABI(gIBSCBS: TgIBSCBS): TACBrXmlNode;
+
+    function Gerar_gRedBC(gRedBC: TgRedBC): TACBrXmlNode;
 
     function Gerar_gTribSN(gTribSN: TTribSN): TACBrXmlNode;
     function Gerar_gIBSSN(gIBSSN: TgIBSSN): TACBrXmlNode;
@@ -151,6 +188,7 @@ type
       const Grupo: string): TACBrXmlNode;
 
     function Gerar_DFeReferenciado(DFeReferenciado: TDFeReferenciado): TACBrXmlNode;
+    function Gerar_DFeReferenciadoLista(DFeReferenciado: TDFeReferenciadoCollection): TACBrXmlNodeArray;
 
     function Gerar_ISTot(ISTot: TISTot): TACBrXmlNode;
     function Gerar_gMonoTot(Mono: TgMono): TACBrXmlNode;
@@ -161,8 +199,11 @@ type
     property NrOcorrgCBSTot: Integer read FNrOcorrgCBSTot write FNrOcorrgCBSTot;
     property NrOcorrgMonoTot: Integer read FNrOcorrgMonoTot write FNrOcorrgMonoTot;
     property GerargIBSCBS: Boolean read FGerargIBSCBS write FGerargIBSCBS;
-    property GerarGIBSSNZerado: Boolean read FGerarGIBSSNZerado write FGerarGIBSSNZerado;
-    property GerarGCBSSNZerado: Boolean read FGerarGCBSSNZerado write FGerarGCBSSNZerado;
+    property GerargIBSSN: Boolean read FGerargIBSSN write FGerargIBSSN;
+    property GerargCBSSN: Boolean read FGerargCBSSN write FGerargCBSSN;
+    property GerargIBSMonoAdValorem: Boolean read FGerargIBSMonoAdValorem write FGerargIBSMonoAdValorem;
+    property GerargCBSMonoAdValorem: Boolean read FGerargCBSMonoAdValorem write FGerargCBSMonoAdValorem;
+    property DataEmissao: TDateTime read FDataEmissao write FDataEmissao;
   end;
 
 implementation
@@ -174,6 +215,32 @@ uses
 
 { TDFeRTCXmlWriter }
 
+function TDFeRTCXmlWriter.ConsultarMonofasia(const IBSCBS: TIBSCBS;
+  out Indicadores: TNFeIndicadoresMonofasia): Boolean;
+var
+  J: Integer;
+  Data: string;
+begin
+  Result := False;
+  FillChar(Indicadores, SizeOf(Indicadores), 0);
+
+  if not (ModelosDFe in [mdfNFe, mdfNFCe]) then Exit;
+  // NT 2025.002: perda em estoque nao obriga o grupo monofasico.
+  if tpNFDebito = tdPerdaEmEstoque then Exit;
+  Data := FormatDateTime('yyyy-mm-dd', DataEmissao);
+  for J := Low(CIndicadoresMonofasia) to High(CIndicadoresMonofasia) do
+    with CIndicadoresMonofasia[J] do
+      if (CST = CSTIBSCBSToStr(IBSCBS.CST)) and
+         (Classificacao = IBSCBS.cClassTrib) and
+         Monofasica and (Data >= Inicio) and ((Fim = '') or (Data <= Fim)) and
+         (((ModelosDFe = mdfNFe) and NFe) or ((ModelosDFe = mdfNFCe) and NFCe)) then
+      begin
+        Indicadores := CIndicadoresMonofasia[J];
+        Result := True;
+        Exit;
+      end;
+end;
+
 constructor TDFeRTCXmlWriter.Create;
 begin
   inherited Create;
@@ -182,8 +249,10 @@ begin
   FNrOcorrgCBSTot := 0;
   FNrOcorrgMonoTot := 0;
   FGerargIBSCBS := True;
-  FGerarGIBSSNZerado := False;
-  FGerarGCBSSNZerado := False;
+  FGerargIBSSN := False;
+  FGerargCBSSN := False;
+  FGerargIBSMonoAdValorem := False;
+  FGerargCBSMonoAdValorem := False;
 end;
 
 function TDFeRTCXmlWriter.CreateOptions: TACBrXmlWriterOptions;
@@ -385,6 +454,8 @@ begin
 end;
 
 function TDFeRTCXmlWriter.Gerar_IBSCBSNFe(IBSCBS: TIBSCBS): TACBrXmlNode;
+var
+  Indicadores: TNFeIndicadoresMonofasia;
 begin
   Result := nil;
 
@@ -396,7 +467,9 @@ begin
             Result := Gerar_gIBSCBS(IBSCBS.gIBSCBS);
 
           cst620:
+          begin
             Result := Gerar_gIBSCBSMono(IBSCBS.gIBSCBSMono);
+          end;
 
           cst800:
             Result := Gerar_gTransfCred(IBSCBS.gTransfCred);
@@ -413,7 +486,9 @@ begin
             Result := Gerar_gIBSCBS(IBSCBS.gIBSCBS);
 
           cst620:
+          begin
             Result := Gerar_gIBSCBSMono(IBSCBS.gIBSCBSMono);
+          end;
         end;
       end;
   end;
@@ -448,6 +523,9 @@ begin
 
   Result.AppendChild(AddNode(tcDe2, '#4', 'vBC', 1, 15, 1,
                                                    gIBSCBS.vBC, DSC_VBCIBSCBS));
+
+  if ModelosDFe in [mdfNFe, mdfNFCe] then
+    Result.AppendChild(Gerar_gRedBC(gIBSCBS.gRedBC));
 
   Result.AppendChild(Gerar_gIBSUF(gIBSCBS.gIBSUF));
   Result.AppendChild(Gerar_gIBSMun(gIBSCBS.gIBSMun));
@@ -491,22 +569,34 @@ begin
     Result.AppendChild(Gerar_gTribCompraGov(gIBSCBS.gTribCompraGov));
 end;
 
+function TDFeRTCXmlWriter.Gerar_gRedBC(gRedBC: TgRedBC): TACBrXmlNode;
+begin
+  Result := nil;
+
+  if (gRedBC.vRedBCIBS > 0) or (gRedBC.vRedBCCBS > 0) then
+  begin
+    Result := CreateElement('gRedBC');
+
+    Result.AppendChild(AddNode(tcDe2, '#4', 'vRedBCIBS', 1, 15, 0,
+                                              gRedBC.vRedBCIBS, DSC_VREDBCIBS));
+
+    Result.AppendChild(AddNode(tcDe2, '#4', 'vRedBCCBS', 1, 15, 0,
+                                              gRedBC.vRedBCCBS, DSC_VREDBCCBS));
+  end;
+end;
+
 function TDFeRTCXmlWriter.Gerar_gTribSN(gTribSN: TTribSN): TACBrXmlNode;
 begin
   Result := nil;
 
-  if GerarGIBSSNZerado or GerarGCBSSNZerado or
-     (gTribSN.gIBSSN.pIBSSN > 0) or (gTribSN.gIBSSN.vIBSSN > 0) or
-     (gTribSN.gCBSSN.pCBSSN > 0) or (gTribSN.gCBSSN.vCBSSN > 0) then
+  if GerargIBSSN or GerargCBSSN then
   begin
     Result := CreateElement('gTribSN');
 
-    if GerarGIBSSNZerado or
-       (gTribSN.gIBSSN.pIBSSN > 0) or (gTribSN.gIBSSN.vIBSSN > 0) then
+    if GerargIBSSN then
       Result.AppendChild(Gerar_gIBSSN(gTribSN.gIBSSN));
 
-    if GerarGCBSSNZerado or
-       (gTribSN.gCBSSN.pCBSSN > 0) or (gTribSN.gCBSSN.vCBSSN > 0) then
+    if GerargCBSSN then
       Result.AppendChild(Gerar_gCBSSN(gTribSN.gCBSSN));
   end;
 end;
@@ -584,6 +674,10 @@ begin
 
   Result.AppendChild(AddNode(tcDe4, '#44', 'pCBS', 1, 7, 1,
                                                           gCBS.pCBS, DSC_PCBS));
+
+  if (ModelosDFe in [mdfNFe]) and (gCBS.indTransicao408 = tieSim) then
+    Result.AppendChild(AddNode(tcStr, '#56a', 'indTransicao408', 1, 1, 0,
+                 TIndicadorExToStr(gCBS.indTransicao408), DSC_INDTRANSICAO408));
 
   if (gCBS.gDif.pDif > 0) and (ModelosDFe <> mdfNFeABI) then
     Result.AppendChild(Gerar_gDif(gCBS.gDif));
@@ -702,6 +796,10 @@ begin
 
   Result.AppendChild(AddNode(tcDe2, '#1', 'vCBSEstCred', 1, 15, 1,
                                     gEstornoCred.vCBSEstCred, DSC_VCBSESTCRED));
+
+  if ModelosDFe = mdfNFe then
+    Result.AppendChild(AddNode(tcDat, '#1', 'dPerda', 10, 10, 0,
+                                              gEstornoCred.dPerda, DSC_DPERDA));
 end;
 
 function TDFeRTCXmlWriter.Gerar_gALCZFMCBS(
@@ -857,8 +955,7 @@ function TDFeRTCXmlWriter.Gerar_gTribSNTot(gTribSN: TgTribSN): TACBrXmlNode;
 begin
   Result := nil;
 
-  if ((GerarGIBSSNZerado or GerarGCBSSNZerado) and FpGerarGrupoIBSCBSTot) or
-     (gTribSN.vIBSSN > 0) or (gTribSN.vCBSSN > 0) then
+  if ((GerargIBSSN or GerargCBSSN) and FpGerarGrupoIBSCBSTot) then
   begin
     Result := CreateElement('gTribSN');
 
@@ -1014,7 +1111,7 @@ begin
     Result.AppendChild(AddNode(tcDe2, 'UB06', 'vBCIS', 1, 15, 1,
                                                     ISel.vBCIS, DSC_VBCIMPSEL));
 
-    Result.AppendChild(AddNode(tcDe2, 'UB07', 'pIS', 1, 5, 1,
+    Result.AppendChild(AddNode(tcDe4, 'UB07', 'pIS', 1, 5, 1,
                                                         ISel.pIS, DSC_PIMPSEL));
 
     Result.AppendChild(AddNode(tcDe4, 'UB08', 'adRemIS', 1, 5, 0,
@@ -1034,8 +1131,7 @@ begin
   end;
 end;
 
-function TDFeRTCXmlWriter.Gerar_gIBSCBSMono(
-  gIBSCBSMono: TgIBSCBSMono): TACBrXmlNode;
+function TDFeRTCXmlWriter.Gerar_gIBSCBSMono(gIBSCBSMono: TgIBSCBSMono): TACBrXmlNode;
 var
   lGerargIBSCBSMono, lGerarIBSMonoAdRem, lGerarIBSMonoAdValorem,
   lGerarCBSMonoAdRem, lGerarCBSMonoAdValorem: Boolean;
@@ -1045,12 +1141,15 @@ begin
   lGerarIBSMonoAdRem := (gIBSCBSMono.gIBSMonoAdRem.gMonoPadrao.qBCMono > 0) or
                         (gIBSCBSMono.gIBSMonoAdRem.gMonoReten.qBCMonoReten > 0) or
                         (gIBSCBSMono.gIBSMonoAdRem.gMonoRet.vIBSMonoRet > 0);
+
   lGerarIBSMonoAdValorem := (gIBSCBSMono.gIBSMonoAdValorem.gMonoPadrao.vBCMono > 0) or
                             (gIBSCBSMono.gIBSMonoAdValorem.gMonoReten.vBCMonoReten > 0) or
                             (gIBSCBSMono.gIBSMonoAdValorem.gMonoRet.vIBSMonoRet > 0);
+
   lGerarCBSMonoAdRem := (gIBSCBSMono.gCBSMonoAdRem.gMonoPadrao.qBCMono > 0) or
                         (gIBSCBSMono.gCBSMonoAdRem.gMonoReten.qBCMonoReten > 0) or
                         (gIBSCBSMono.gCBSMonoAdRem.gMonoRet.vCBSMonoRet > 0);
+
   lGerarCBSMonoAdValorem := (gIBSCBSMono.gCBSMonoAdValorem.gMonoPadrao.vBCMono > 0) or
                             (gIBSCBSMono.gCBSMonoAdValorem.gMonoReten.vBCMonoReten > 0) or
                             (gIBSCBSMono.gCBSMonoAdValorem.gMonoRet.vCBSMonoRet > 0);
@@ -1088,21 +1187,20 @@ begin
   end;
 end;
 
-function TDFeRTCXmlWriter.Gerar_gIBSMonoAdRem(
-  gIBSMonoAdRem: TgIBSMonoAdRem): TACBrXmlNode;
+function TDFeRTCXmlWriter.Gerar_gIBSMonoAdRem(gIBSMonoAdRem: TgIBSMonoAdRem): TACBrXmlNode;
 begin
   Result := FDocument.CreateElement('gIBSMonoAdRem');
 
-  if gIBSMonoAdRem.gMonoPadrao.qBCMono > 0 then
+  if (gIBSMonoAdRem.gMonoPadrao.qBCMono > 0) then
     Result.AppendChild(Gerar_gMonoPadraoIBSQtde(gIBSMonoAdRem.gMonoPadrao));
 
-  if gIBSMonoAdRem.gMonoReten.qBCMonoReten > 0 then
+  if (gIBSMonoAdRem.gMonoReten.qBCMonoReten > 0) then
     Result.AppendChild(Gerar_gMonoRetenIBSQtde(gIBSMonoAdRem.gMonoReten));
 
-  if gIBSMonoAdRem.gMonoRet.vIBSMonoRet > 0 then
+  if (gIBSMonoAdRem.gMonoRet.vIBSMonoRet > 0) then
     Result.AppendChild(Gerar_gMonoRetIBS(gIBSMonoAdRem.gMonoRet));
 
-  if gIBSMonoAdRem.gpBioDiferenca.qBCBioComb > 0 then
+  if (gIBSMonoAdRem.gpBioDiferenca.qBCBioComb > 0) then
     Result.AppendChild(Gerar_gpBioDiferencaIBS(gIBSMonoAdRem.gpBioDiferenca));
 end;
 
@@ -1157,21 +1255,20 @@ begin
                               gpBioDiferenca.vIBSDiferenca, DSC_VIBSDIFERENCA));
 end;
 
-function TDFeRTCXmlWriter.Gerar_gIBSMonoAdValorem(
-  gIBSMonoAdValorem: TgIBSMonoAdValorem): TACBrXmlNode;
+function TDFeRTCXmlWriter.Gerar_gIBSMonoAdValorem(gIBSMonoAdValorem: TgIBSMonoAdValorem): TACBrXmlNode;
 begin
   Result := FDocument.CreateElement('gIBSMonoAdValorem');
 
-  if gIBSMonoAdValorem.gMonoPadrao.vBCMono > 0 then
+  if (gIBSMonoAdValorem.gMonoPadrao.vBCMono > 0) then
     Result.AppendChild(Gerar_gMonoPadraoIBSAliq(gIBSMonoAdValorem.gMonoPadrao));
 
-  if gIBSMonoAdValorem.gMonoReten.vBCMonoReten > 0 then
+  if (gIBSMonoAdValorem.gMonoReten.vBCMonoReten > 0) then
     Result.AppendChild(Gerar_gMonoRetenIBSAliq(gIBSMonoAdValorem.gMonoReten));
 
-  if gIBSMonoAdValorem.gMonoRet.vIBSMonoRet > 0 then
+  if (gIBSMonoAdValorem.gMonoRet.vIBSMonoRet > 0) then
     Result.AppendChild(Gerar_gMonoRetIBS(gIBSMonoAdValorem.gMonoRet));
 
-  if gIBSMonoAdValorem.gpBioDiferenca.qBCBioComb > 0 then
+  if (gIBSMonoAdValorem.gpBioDiferenca.qBCBioComb > 0) then
     Result.AppendChild(Gerar_gpBioDiferencaIBS(gIBSMonoAdValorem.gpBioDiferenca));
 end;
 
@@ -1214,21 +1311,20 @@ begin
                                   gMonoReten.vIBSMonoReten, DSC_VIBSMONORETEN));
 end;
 
-function TDFeRTCXmlWriter.Gerar_gCBSMonoAdRem(
-  gCBSMonoAdRem: TgCBSMonoAdRem): TACBrXmlNode;
+function TDFeRTCXmlWriter.Gerar_gCBSMonoAdRem(gCBSMonoAdRem: TgCBSMonoAdRem): TACBrXmlNode;
 begin
   Result := FDocument.CreateElement('gCBSMonoAdRem');
 
-  if gCBSMonoAdRem.gMonoPadrao.qBCMono > 0 then
+  if (gCBSMonoAdRem.gMonoPadrao.qBCMono > 0) then
     Result.AppendChild(Gerar_gMonoPadraoCBSQtde(gCBSMonoAdRem.gMonoPadrao));
 
-  if gCBSMonoAdRem.gMonoReten.qBCMonoReten > 0 then
+  if (gCBSMonoAdRem.gMonoReten.qBCMonoReten > 0) then
     Result.AppendChild(Gerar_gMonoRetenCBSQtde(gCBSMonoAdRem.gMonoReten));
 
-  if gCBSMonoAdRem.gMonoRet.vCBSMonoRet > 0 then
+  if (gCBSMonoAdRem.gMonoRet.vCBSMonoRet > 0) then
     Result.AppendChild(Gerar_gMonoRetCBS(gCBSMonoAdRem.gMonoRet));
 
-  if gCBSMonoAdRem.gpBioDiferenca.qBCBioComb > 0 then
+  if (gCBSMonoAdRem.gpBioDiferenca.qBCBioComb > 0) then
     Result.AppendChild(Gerar_gpBioDiferencaCBS(gCBSMonoAdRem.gpBioDiferenca));
 end;
 
@@ -1283,21 +1379,20 @@ begin
                               gpBioDiferenca.vCBSDiferenca, DSC_VCBSDIFERENCA));
 end;
 
-function TDFeRTCXmlWriter.Gerar_gCBSMonoAdValorem(
-  gCBSMonoAdValorem: TgCBSMonoAdValorem): TACBrXmlNode;
+function TDFeRTCXmlWriter.Gerar_gCBSMonoAdValorem(gCBSMonoAdValorem: TgCBSMonoAdValorem): TACBrXmlNode;
 begin
   Result := FDocument.CreateElement('gCBSMonoAdValorem');
 
-  if gCBSMonoAdValorem.gMonoPadrao.vBCMono > 0 then
+  if (gCBSMonoAdValorem.gMonoPadrao.vBCMono > 0) then
     Result.AppendChild(Gerar_gMonoPadraoCBSAliq(gCBSMonoAdValorem.gMonoPadrao));
 
-  if gCBSMonoAdValorem.gMonoReten.vBCMonoReten > 0 then
+  if (gCBSMonoAdValorem.gMonoReten.vBCMonoReten > 0) then
     Result.AppendChild(Gerar_gMonoRetenCBSAliq(gCBSMonoAdValorem.gMonoReten));
 
-  if gCBSMonoAdValorem.gMonoRet.vCBSMonoRet > 0 then
+  if (gCBSMonoAdValorem.gMonoRet.vCBSMonoRet > 0) then
     Result.AppendChild(Gerar_gMonoRetCBS(gCBSMonoAdValorem.gMonoRet));
 
-  if gCBSMonoAdValorem.gpBioDiferenca.qBCBioComb > 0 then
+  if (gCBSMonoAdValorem.gpBioDiferenca.qBCBioComb > 0) then
     Result.AppendChild(Gerar_gpBioDiferencaCBS(gCBSMonoAdValorem.gpBioDiferenca));
 end;
 
@@ -1336,6 +1431,10 @@ function TDFeRTCXmlWriter.Gerar_gTransfCred(
 begin
   Result := FDocument.CreateElement('gTransfCred');
 
+  if ModelosDFe = mdfNFe then
+    Result.AppendChild(AddNode(tcStr, 'UB106a', 'competApur', 7, 7, 1,
+            FormatDateTime('yyyy-mm', gTransfCred.competApur), DSC_COMPETAPUR));
+
   Result.AppendChild(AddNode(tcDe2, 'UB85', 'vIBS', 1, 15, 1,
                                                    gTransfCred.vIBS, DSC_VIBS));
 
@@ -1349,7 +1448,7 @@ begin
   Result := FDocument.CreateElement('gCredPresIBSZFM');
 
   Result.AppendChild(AddNode(tcStr, 'UB132', 'competApur', 7, 7, 1,
-                        FormatDateTime('yyyy-mm', gCredPresIBSZFM.competApur)));
+        FormatDateTime('yyyy-mm', gCredPresIBSZFM.competApur), DSC_COMPETAPUR));
 
   Result.AppendChild(AddNode(tcStr, 'UB133', 'tpCredPresIBSZFM', 1, 15, 1,
     TpCredPresIBSZFMToStr(gCredPresIBSZFM.tpCredPresIBSZFM), DSC_TPCREDPRESIBSZFM));
@@ -1375,7 +1474,22 @@ end;
 
 function TDFeRTCXmlWriter.Gerar_gCredPresOper(
   gCredPresOper: TgCredPresOper): TACBrXmlNode;
+var
+  lxDecPag: string;
 begin
+  lxDecPag := 'Declaro, para fins de apropriacao do credito ' +
+              'presumido solicitado, relativo a operacao ' +
+              'registrada no documento fiscal eletronico: I - ja ' +
+              'ter efetuado o pagamento integral do valor da ' +
+              'operacao ao fornecedor, nos termos do art. 126, ' +
+              'paragrafo 5o, II, da Lei Complementar no 214, ' +
+              'de 16 de janeiro de 2025; II - estar ciente de que ' +
+              'a prestacao de declaracao falsa sujeita-me as ' +
+              'penalidades administrativas e sancoes penais ' +
+              'previstas na legislacao, sem prejuizo do estorno ' +
+              'do credito indevidamente apropriado com os ' +
+              'acrescimos legais.';
+
   Result := FDocument.CreateElement('gCredPresOper');
 
   Result.AppendChild(AddNode(tcDe2, '#1', 'vBCCredPres', 1, 15, 1,
@@ -1383,6 +1497,16 @@ begin
 
   Result.AppendChild(AddNode(tcStr, '#1', 'cCredPres', 2, 2, 1,
                      cCredPresToStr(gCredPresOper.cCredPres), DSC_VCBSESTCRED));
+
+  if (ModelosDFe = mdfNFe) and (gCredPresOper.cCredPres in [cp01, cp02, cp03, cp04]) then
+  begin
+    if gCredPresOper.xDecPag = '' then
+      gCredPresOper.xDecPag := lxDecPag;
+
+    Result.AppendChild(AddNode(tcStr, '#1', 'xDecPag', 521, 529, 0,
+                                                    gCredPresOper.xDecPag, ''));
+
+  end;
 
   if gCredPresOper.gIBSCredPres.pCredPres > 0 then
     Result.AppendChild(Gerar_gIBSCBSCredPres(gCredPresOper.gIBSCredPres, 'gIBSCredPres'));
@@ -1423,6 +1547,31 @@ begin
 
     Result.AppendChild(AddNode(tcInt, 'VB03', 'nItem', 1, 3, 0,
                                              DFeReferenciado.nItem, DSC_NITEM));
+  end;
+end;
+
+function TDFeRTCXmlWriter.Gerar_DFeReferenciadoLista(
+  DFeReferenciado: TDFeReferenciadoCollection): TACBrXmlNodeArray;
+var
+  i: integer;
+begin
+  SetLength(Result, DFeReferenciado.Count);
+
+  for i := 0 to DFeReferenciado.Count - 1 do
+  begin
+    Result[i] := FDocument.CreateElement('DFeReferenciado');
+
+    Result[i].AppendChild(AddNode(tcStr, 'VC02', 'chaveAcesso', 44, 44, 1,
+                              DFeReferenciado[i].chaveAcesso, DSC_CHAVEACESSO));
+
+    if not ValidarChave(DFeReferenciado[i].chaveAcesso) then
+      wAlerta('VC02', 'chaveAcesso', DSC_CHAVEACESSO, ERR_MSG_INVALIDO);
+
+    Result[i].AppendChild(AddNode(tcInt, 'VC03', 'nItem', 1, 3, 0,
+                                          DFeReferenciado[i].nItem, DSC_NITEM));
+
+    Result[i].AppendChild(AddNode(tcStr, 'VC04', 'indRefPerda', 1, 1, 0,
+            indRefPerdaToStr(DFeReferenciado[i].indRefPerda), DSC_INDREFPERDA));
   end;
 end;
 
