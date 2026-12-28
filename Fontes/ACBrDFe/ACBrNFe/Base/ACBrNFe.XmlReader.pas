@@ -36,12 +36,24 @@ interface
 
 uses
   Classes, SysUtils,
-  ACBrXmlDocument, ACBrXmlReader,
+  ACBrXmlDocument,
+  ACBrXmlReader,
   ACBrDFe.Conversao,
   ACBrDFe.RTC.XmlReader,
+  ACBrDFe.RTC.Classes,
   ACBrNFe.Classes;
 
 type
+  { TNFeXmlNos }
+  // Nos de uma NF-e dentro de um documento XML: o elemento NFe e, quando
+  // existir, o protNFe que o acompanha (nfeProc/procNFe).
+  TNFeXmlNos = record
+    NFe: TACBrXmlNode;
+    ProtNFe: TACBrXmlNode;
+  end;
+
+  TNFeXmlNosArray = array of TNFeXmlNos;
+
   { TNFeXmlReader }
   TNFeXmlReader = class(TDFeRTCXmlReader)
   private
@@ -50,9 +62,13 @@ type
     procedure LerProtNFe(const ANode: TACBrXmlNode);
     procedure LerInfNFe(const ANode: TACBrXmlNode);
     procedure LerIde(const ANode: TACBrXmlNode);
+    procedure LergPagAntecipadoIde(const ANode: TACBrXmlNode; gPagAntecipado: TgPagAntecipado);
     procedure LerIdeNFref(const ANode: TACBrXmlNode);
     procedure LerEmit(const ANode: TACBrXmlNode);
     procedure LerEmitEnderEmit(const ANode: TACBrXmlNode);
+    procedure LergIdentificacaoAdicional(gIdentificacaoAdicional: TgIdentificacaoAdicional;
+      const ANode: TACBrXmlNode);
+    procedure LergContranotaPR(const ANode: TACBrXmlNode);
     procedure LerAvulsa(const ANode: TACBrXmlNode);
     procedure LerDest(const ANode: TACBrXmlNode);
     procedure LerDestEnderDest(const ANode: TACBrXmlNode);
@@ -67,6 +83,9 @@ type
     procedure LerDetProdMed(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
     procedure LerDetProdArma(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
     procedure LerDetProdComb(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
+    procedure LerDetProdidentProd(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
+    procedure LergPagAntecipadoItem(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
+
     procedure LerDetImposto(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
     procedure LerDetObsItem(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
     procedure LerTotal(const ANode: TACBrXmlNode);
@@ -86,6 +105,10 @@ type
     constructor Create(AOwner: TNFe); reintroduce;
 
     function LerXml: Boolean; override;
+    procedure LerNFeNode(const ANFeNode, AProtNFeNode: TACBrXmlNode);
+    // Lista as NF-e de um documento com raiz NFe, nfeProc, procNFe ou enviNFe,
+    // na ordem em que aparecem. Outras raizes resultam numa lista vazia.
+    class function ListarNFe(const ARoot: TACBrXmlNode): TNFeXmlNosArray;
 
     property NFe: TNFe read FNFe write FNFe;
   end;
@@ -94,6 +117,8 @@ implementation
 
 uses
   ACBrXmlBase,
+  ACBrDFeUtil,
+  ACBrUtil.Strings,
   ACBrUtil.Base,
   ACBrUtil.DateTime,
   ACBrUtil.XMLHTML,
@@ -109,9 +134,6 @@ begin
 end;
 
 function TNFeXmlReader.LerXml: Boolean;
-var
-  NFeNode, infNFeNode: TACBrXmlNode;
-  att: TACBrXmlAttribute;
 begin
   if not Assigned(FNFe) then
     raise Exception.Create('Destino não informado, informe a classe [TNFe] de destino.');
@@ -123,18 +145,66 @@ begin
   Document.LoadFromXml(Arquivo);
 
   if (Document.Root.Name = 'nfeProc') or (Document.Root.Name = 'procNFe') then
-  begin
-    LerProtNFe(Document.Root.Childrens.Find('protNFe'));
-    NFeNode := Document.Root.Childrens.Find('NFe');
-  end
+    LerNFeNode(Document.Root.Childrens.Find('NFe'), Document.Root.Childrens.Find('protNFe'))
   else
-  begin
-    NFeNode := Document.Root;
-  end;
+    LerNFeNode(Document.Root, nil);
 
-  if NFeNode <> nil then
+  Result := True;
+end;
+
+class function TNFeXmlReader.ListarNFe(const ARoot: TACBrXmlNode): TNFeXmlNosArray;
+var
+  ANodes: TACBrXmlNodeArray;
+  NFeNode: TACBrXmlNode;
+  i: Integer;
+begin
+  Result := nil;
+  SetLength(Result, 0);
+
+  if not Assigned(ARoot) then
+    Exit;
+
+  if ARoot.Name = 'NFe' then
   begin
-    infNFeNode := NFeNode.Childrens.Find('infNFe');
+    SetLength(Result, 1);
+    Result[0].NFe := ARoot;
+    Result[0].ProtNFe := nil;
+  end
+  else if (ARoot.Name = 'nfeProc') or (ARoot.Name = 'procNFe') then
+  begin
+    NFeNode := ARoot.Childrens.Find('NFe');
+    if Assigned(NFeNode) then
+    begin
+      SetLength(Result, 1);
+      Result[0].NFe := NFeNode;
+      Result[0].ProtNFe := ARoot.Childrens.Find('protNFe');
+    end;
+  end
+  else if ARoot.Name = 'enviNFe' then
+  begin
+    ANodes := ARoot.Childrens.FindAll('NFe');
+    SetLength(Result, Length(ANodes));
+    for i := 0 to Length(ANodes) - 1 do
+    begin
+      Result[i].NFe := ANodes[i];
+      Result[i].ProtNFe := nil;
+    end;
+  end;
+end;
+
+procedure TNFeXmlReader.LerNFeNode(const ANFeNode, AProtNFeNode: TACBrXmlNode);
+var
+  infNFeNode: TACBrXmlNode;
+  att: TACBrXmlAttribute;
+begin
+  if not Assigned(FNFe) then
+    raise Exception.Create('Destino não informado, informe a classe [TNFe] de destino.');
+
+  LerProtNFe(AProtNFeNode);
+
+  if ANFeNode <> nil then
+  begin
+    infNFeNode := ANFeNode.Childrens.Find('infNFe');
 
     if infNFeNode = nil then
       raise Exception.Create('Arquivo xml incorreto.');
@@ -152,13 +222,11 @@ begin
     NFe.infNFe.Versao := StringToFloat(att.Content);
 
     LerInfNFe(infNFeNode);
-    LerInfNFeSupl(NFeNode.Childrens.Find('infNFeSupl'));
-    LerInfPAA(NFeNode.Childrens.Find('infPAA'), NFe.infPAA);
+    LerInfNFeSupl(ANFeNode.Childrens.Find('infNFeSupl'));
+    LerInfPAA(ANFeNode.Childrens.Find('infPAA'), NFe.infPAA);
 
-    LerSignature(NFeNode.Childrens.Find('Signature'), NFe.Signature);
+    LerSignature(ANFeNode.Childrens.Find('Signature'), NFe.Signature);
   end;
-
-  Result := True;
 end;
 
 procedure TNFeXmlReader.LerProtNFe(const ANode: TACBrXmlNode);
@@ -301,7 +369,7 @@ begin
 
   // Reforma Tritutária
   Ler_gCompraGov(ANode.Childrens.Find('gCompraGov'), NFe.Ide.gCompraGov);
-  Ler_gPagAntecipado(ANode.Childrens.Find('gPagAntecipado'), NFe.Ide.gPagAntecipado);
+  LergPagAntecipadoIde(ANode.Childrens.Find('gPagAntecipado'), NFe.Ide.gPagAntecipado);
 end;
 
 procedure TNFeXmlReader.LerIdeNFref(const ANode: TACBrXmlNode);
@@ -335,7 +403,7 @@ begin
     NFe.Ide.NFref[i].RefNFP.AAMM    := ObterConteudo(refNode.Childrens.Find('AAMM'), tcEsp);
     NFe.Ide.NFref[i].RefNFP.CNPJCPF := ObterCNPJCPF(refNode);
     NFe.Ide.NFref[i].RefNFP.IE      := ObterConteudo(refNode.Childrens.Find('IE'), tcEsp);
-    NFe.Ide.NFref[i].RefNFP.Modelo  := ObterConteudo(refNode.Childrens.Find('mod'), tcInt);
+    NFe.Ide.NFref[i].RefNFP.Modelo  := ObterConteudo(refNode.Childrens.Find('mod'), tcStr); // '01' ou '04'
     NFe.ide.NFref[i].RefNFP.serie   := ObterConteudo(refNode.Childrens.Find('serie'), tcInt);
     NFe.Ide.NFref[i].RefNFP.nNF     := ObterConteudo(refNode.Childrens.Find('nNF'), tcInt);
   end;
@@ -369,6 +437,8 @@ begin
   NFe.Emit.ISUFEmit:= ObterConteudo(ANode.Childrens.Find('ISUFEmit'), tcStr);
 
   LerEmitEnderEmit(ANode.Childrens.Find('enderEmit'));
+  LergIdentificacaoAdicional(NFe.Emit.gIdentificacaoAdicional, ANode.Childrens.Find('gIdentificacaoAdicional'));
+  LergContranotaPR(ANode.Childrens.Find('gContranotaPR'));
 end;
 
 procedure TNFeXmlReader.LerEmitEnderEmit(const ANode: TACBrXmlNode);
@@ -394,6 +464,22 @@ begin
     NFe.Emit.enderEmit.xPais := 'BRASIL';
 
   NFe.Emit.enderEmit.fone := ObterConteudo(ANode.Childrens.Find('fone'), tcStr);
+end;
+
+procedure TNFeXmlReader.LergIdentificacaoAdicional(
+  gIdentificacaoAdicional: TgIdentificacaoAdicional; const ANode: TACBrXmlNode);
+begin
+  if not Assigned(ANode) then Exit;
+
+  gIdentificacaoAdicional.CPFAdicional := ObterConteudo(ANode.Childrens.Find('CPFAdicional'), tcStr);
+  gIdentificacaoAdicional.CNPJAdicional := ObterConteudo(ANode.Childrens.Find('CNPJAdicional'), tcStr);
+end;
+
+procedure TNFeXmlReader.LergContranotaPR(const ANode: TACBrXmlNode);
+begin
+  if not Assigned(ANode) then Exit;
+
+  NFe.Emit.gContranotaPR.cIndOpCN := StrTocIndOpCN(ObterConteudo(ANode.Childrens.Find('cIndOpCN'), tcStr));
 end;
 
 procedure TNFeXmlReader.LerAgropecuario(const ANode: TACBrXmlNode);
@@ -468,6 +554,10 @@ begin
   NFe.Dest.Email := ObterConteudo(ANode.Childrens.Find('email'), tcStr);
 
   LerDestEnderDest(ANode.Childrens.Find('enderDest'));
+
+  NFe.Dest.cCIBObra := ObterConteudo(ANode.Childrens.Find('cCIBObra'), tcStr);
+
+  LergIdentificacaoAdicional(NFe.Dest.gIdentificacaoAdicional, ANode.Childrens.Find('gIdentificacaoAdicional'));
 end;
 
 procedure TNFeXmlReader.LerDestEnderDest(const ANode: TACBrXmlNode);
@@ -541,6 +631,8 @@ procedure TNFeXmlReader.LerDet(const ANode: TACBrXmlNode);
 var
   Item: TDetCollectionItem;
   AuxNode: TACBrXmlNode;
+  ANodes: TACBrXmlNodeArray;
+  i: Integer;
 begin
   if not Assigned(ANode) then Exit;
 
@@ -568,7 +660,13 @@ begin
   // Reforma Tributária
   Item.vItem := ObterConteudo(ANode.Childrens.Find('vItem'), tcDe2);
 
-  Ler_DFeReferenciado(ANode.Childrens.Find('DFeReferenciado'), Item.DFeReferenciado);
+  ANodes := ANode.Childrens.FindAll('DFeReferenciado');
+  for i := 0 to Length(ANodes) - 1 do
+  begin
+    Ler_DFeReferenciadoLista(ANodes[i], Item.DFeReferenciado);
+  end;
+
+  LergPagAntecipadoItem(Item, ANode.Childrens.Find('gPagAntecipado'));
 end;
 
 procedure TNFeXmlReader.LerDetProd(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
@@ -605,6 +703,7 @@ begin
 
   Item.Prod.tpCredPresIBSZFM := StrToTpCredPresIBSZFM(ObterConteudo(ANode.Childrens.Find('tpCredPresIBSZFM'), tcStr));
   Item.Prod.EXTIPI   := ObterConteudo(ANode.Childrens.Find('EXTIPI'), tcStr);
+  Item.Prod.nDPI     := ObterConteudo(ANode.Childrens.Find('nDPI'), tcStr);
   Item.Prod.CFOP     := ObterConteudo(ANode.Childrens.Find('CFOP'), tcEsp);
   Item.Prod.uCom     := ObterConteudo(ANode.Childrens.Find('uCom'), tcStr);
   Item.Prod.qCom     := ObterConteudo(ANode.Childrens.Find('qCom'), tcDe4);
@@ -627,7 +726,7 @@ begin
   Item.Prod.nRECOPI  := ObterConteudo(ANode.Childrens.Find('nRECOPI'), tcStr);
   Item.Prod.nFCI     := ObterConteudo(ANode.Childrens.Find('nFCI'), tcStr);
   // Reforma Tributária
-  Item.Prod.indBemMovelUsado := StrToTIndicadorEx(ObterConteudo(ANode.Childrens.Find('indBemMovelUsado'), tcStr));
+  Item.Prod.indBemMovelUsado := StrToindBemMovelUsado(ObterConteudo(ANode.Childrens.Find('indBemMovelUsado'), tcStr));
   Item.Prod.cAtivSN := StrTocAtivSN(ObterConteudo(ANode.Childrens.Find('cAtivSN'), tcStr));
 
   ANodes := ANode.Childrens.FindAll('NVE');
@@ -675,6 +774,7 @@ begin
   end;
 
   LerDetProdComb(Item, ANode.Childrens.Find('comb'));
+  LerDetProdidentProd(Item, ANode.Childrens.Find('identProd'));
 end;
 
 procedure TNFeXmlReader.LerDetProdDI(const Item: TDetCollectionItem; const ANode: TACBrXmlNode);
@@ -890,6 +990,64 @@ begin
     Item.Prod.comb.ICMSCons.vBCICMSSTCons := ObterConteudo(AuxNode.Childrens.Find('vBCICMSSTCons'), tcDe2);
     Item.Prod.comb.ICMSCons.vICMSSTCons   := ObterConteudo(AuxNode.Childrens.Find('vICMSSTCons'), tcDe2);
     Item.Prod.comb.ICMSCons.UFcons        := ObterConteudo(AuxNode.Childrens.Find('UFCons'), tcStr);
+  end;
+end;
+
+procedure TNFeXmlReader.LerDetProdidentProd(const Item: TDetCollectionItem;
+  const ANode: TACBrXmlNode);
+var
+  i: Integer;
+  ANodes: TACBrXmlNodeArray;
+begin
+  if not Assigned(ANode) then Exit;
+
+  Item.Prod.identProd.tpIdentProd := StrTotpIdentProd(ObterConteudo(ANode.Childrens.Find('tpIdentProd'), tcStr));
+
+  Item.Prod.identProd.cIdentProdLista.Clear;
+  ANodes := ANode.Childrens.FindAllAnyNs('cIdentProd');
+
+  for i := 0 to Length(ANodes) - 1 do
+  begin
+    Item.Prod.identProd.cIdentProdLista.New;
+
+    Item.Prod.identProd.cIdentProdLista[i].cIdentProd := ObterConteudo(ANodes[i], tcStr);
+  end;
+
+  Item.Prod.identProd.indAutomotor := StrToTIndicadorEx(ObterConteudo(ANode.Childrens.Find('indAutomotor'), tcStr));
+end;
+
+procedure TNFeXmlReader.LergPagAntecipadoIde(const ANode: TACBrXmlNode;
+  gPagAntecipado: TgPagAntecipado);
+var
+  ANodes: TACBrXmlNodeArray;
+  i: Integer;
+begin
+  if not Assigned(ANode) then Exit;
+
+  ANodes := ANode.Childrens.FindAll('refNFe');
+  for i := 0 to Length(ANodes) - 1 do
+  begin
+    gPagAntecipado.refNFe.New;
+    gPagAntecipado.refNFe[i].refDFEChave := ObterConteudo(ANodes[i], tcStr);
+  end;
+end;
+
+procedure TNFeXmlReader.LergPagAntecipadoItem(const Item: TDetCollectionItem;
+  const ANode: TACBrXmlNode);
+var
+  i: Integer;
+  ANodes: TACBrXmlNodeArray;
+  ItemRefNFe: TgRefNFeCollectionItem;
+begin
+  if not Assigned(ANode) then Exit;
+
+  Item.gPagAntecipado.gRefNFe.Clear;
+  ANodes := ANode.Childrens.FindAll('gRefNFe');
+
+  for i := 0 to Length(ANodes) - 1 do
+  begin
+    ItemRefNFe := Item.gPagAntecipado.gRefNFe.New;
+    ItemRefNFe.refNFe := ObterConteudo(ANodes[i].Childrens.Find('refNFe'), tcStr);
   end;
 end;
 

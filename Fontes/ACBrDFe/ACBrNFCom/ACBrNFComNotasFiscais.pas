@@ -475,7 +475,7 @@ end;
 function TNotaFiscal.LerArqIni(const AIniString: string): Boolean;
 begin
   FNFComIniR.VersaoDF := FConfiguracoes.Geral.VersaoDF;
-  FNFComIniR.Ambiente := Integer(FConfiguracoes.WebServices.Ambiente);
+  FNFComIniR.Ambiente := StrToIntDef(TipoAmbienteToStr(FConfiguracoes.WebServices.Ambiente), 2);
   FNFComIniR.tpEmis := FConfiguracoes.Geral.FormaEmissaoCodigo;
 
   FNFComIniR.LerIni(AIniString);
@@ -570,6 +570,7 @@ begin
     FNFComW.Opcoes.IdentarXML := Configuracoes.Geral.IdentarXML;
     FNFComW.Opcoes.NormatizarMunicipios  := Configuracoes.Arquivos.NormatizarMunicipios;
     FNFComW.Opcoes.PathArquivoMunicipios := Configuracoes.Arquivos.PathArquivoMunicipios;
+    FNFComW.Opcoes.GerargIBSCBSEgTribSN := Configuracoes.Geral.GerargIBSCBSEgTribSN;
 
     TimeZoneConf.Assign(Configuracoes.WebServices.TimeZoneConf);
 

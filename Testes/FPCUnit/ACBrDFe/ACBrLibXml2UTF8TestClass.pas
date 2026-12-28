@@ -5,7 +5,7 @@ unit ACBrLibXml2UTF8TestClass;
 interface
 
 uses
-  Classes, SysUtils, ACBrTests.Util,
+  Classes, SysUtils, ACBrTests.Util, ACBrDFe.Conversao,
   ACBrXmlDocument, ACBrXmlReader, ACBrXmlBase, ACBrLibXml2,
   synautil, ACBrUtil.Strings, ACBrLibXml2TestUTF8Consts;
 

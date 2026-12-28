@@ -44,6 +44,323 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+26/12/2026
+-- ACBrNFe, ACBrNFeNotasFiscais, ACBrNFeWebServices, ACBrNFeDANFeESCPOS, ACBrDANFCeFortesFr, ACBrDANFCeFortesFrA4, ACBrNFeDANFEFRDM, ACBrNFeDANFeLazReport --
+[*] ACBR-10481 - O modelo (55 ou 65) passa a ser obtido do próprio documento (INI, XML, JSON) ou da chave, sem depender
+    de Configuracoes.Geral.ModeloDF na geração do XML e do INI, na URL de consulta, no envio, na consulta e nos eventos.
+    A configuração não é alterada e continua valendo quando não há documento. Ex.: Status do Serviço.
+    Atenção: se a configuração e o documento tiverem modelos diferentes, vale o modelo do documento.
+[+] ACBR-10481 - Novos métodos ModeloDFDaNFe e GetURLConsultaNFCe, que recebem a TNFe.
+   Por: Alexandre de Paula
+
+24/12/2026
+-- ACBrNFeDANFeRTC --
+[-] ACBR-10488 - DANFE RTC (Fortes e FPDF): imprime o quadro de transporte com frete 0 a 4, mesmo sem transportadora
+   Por: AG Sistemas
+   Veja: https://www.projetoacbr.com.br/forum/topic/96682-acbr-10488-impress%C3%A3o-danfe-no-layout-novo/
+
+23/12/2026
+-- ACBrNFeDANFeFPDFRTC --
+[-] ACBR-10544 - DANFE RTC (FPDF): corrigido o erro "Band btData is ... high and does not fit in the ... available
+    on an otherwise empty page", que abortava a impressão de notas com várias páginas quando os itens
+    preenchiam a página quase por completo. A altura da banda de itens não ultrapassa mais o espaço
+    disponível na página.
+  Por: Daniel de Morais InfoCotidiano
+  Veja: https://www.projetoacbr.com.br/forum/topic/96898-erro-10-impress%C3%A3o-acbrlibnfe-console-mt/
+
+22/12/2026
+-- ACBrNFeReportData.pas --
+Tarefa: ACBR-10414
+[-] Corrigido o rateio indevido de IBS, CBS e IS em itens com os tributos dentro do vProd quando o valor dos tributos do item fica dentro da tolerância (ex.: CBS de 0,01 com vItem = vProd). A identificação por item passa a exigir diferença positiva entre o vItem e o valor do item sem tributos, como na regra pela nota inteira.
+   Por: Diego Folieni
+
+-- ACBrDANFCeFortesFr.pas --
+Tarefa: ACBR-10414
+[*] DANFE NFC-e Fortes (bobina) adequado ao Manual de Padrões do DANFE NFC-e e QR Code v6.1 (Reforma Tributária): valores dos itens e totais obtidos do TACBrNFeReportData, com IBS, CBS e IS incluídos quando cobrados por fora (preço de gôndola) e Valor a Pagar igual ao vNFTot.
+[+] Adicionada a linha "Meramente informativo" por item (CBS, IBS e IS), com os valores alinhados à direita e quebra por tributo, sem dividir "rótulo R$ valor". Respeita ExibeTotalTributosItem e não é impressa no resumido.
+[+] Adicionado o bloco "TRIBUTOS MERAMENTE INFORMATIVOS" após os pagamentos, com título, subtítulo, tributos e legenda. Impresso também no resumido. Título e subtítulo quebram linha na bobina de 58 mm.
+   Por: Diego Folieni
+
+21/12/2026
+-- ACBrNFeReportData.pas --
+Tarefa: ACBR-10414
+[-] Corrigido o preço de gôndola (valores com IBS, CBS e IS incluídos) em notas com itens de tributação mista: a identificação dos tributos cobrados fora do vProd passa a ser feita por item, com base no vItem. Sem vItem, continua valendo a regra pela nota inteira.
+[*] Totais, valor unitário tributável e totais comerciais do DANFE NF-e passam a aplicar o rateio dos tributos somente aos itens com tributos cobrados por fora.
+[*] Sem vNFTot, o Valor a Pagar passa a incluir os tributos dos itens identificados pelo vItem.
+   Por: Diego Folieni
+-- ACBrNFeReportData --
+[*] As regras de 2027 do DANFE (tributos meramente informativos e valores com IBS, CBS e IS) passam
+    a valer em produção para emissão a partir de 01/03/2027, e não mais 01/01/2027, conforme a
+    ADI 8053, julgada pelo STF em 21/12/2026. Em homologação continuam valendo sempre.
+   Por: Victor H Gonzales - Pandaaa
+-- ACBrNFeDANFeRTC --
+[-] ACBR-10365 - DANFE RTC: item sem grupo ICMS (NF-e de débito/crédito, finNFe 5/6) não imprime mais "0" no CST
+   Por: kcaneva
+   Veja: https://www.projetoacbr.com.br/forum/topic/96316-acbr-10365-danfe-rtc-fortes-cst-impresso-como-0-em-item-sem-grupo-icms-nf-e-de-d%C3%A9bito-finnfe-6/
+
+18/12/2026
+-- ACBrNFeDANFeFPDFRTC --
+[+] #ACBR-10413 - DANFE RTC (FPDF) adequado à NT 2026.010 v1.10 (regras transitórias do DANFE com
+    os campos da Reforma Tributária), usando os cálculos da ACBrNFeReportData, como no Fortes:
+    - Itens com IBS/CBS monofásico (item 4.4): Ad Valorem com base em valor e alíquota em %,
+      com IBS UF e IBS Município separados; Ad Rem com base em quantidade e alíquota por
+      unidade, sem "%".
+    - Imposto Seletivo Ad Rem (item 4.5): colunas do IS com quantidade e valor por unidade, e a
+      linha "[IS Ad Rem qtd un x valor]" na descrição do item, com a unidade tributável.
+    - Valores comerciais (itens 4.8 a 4.11): valor unitário, valor total do item e quadro de
+      totais (produtos, frete, seguro, desconto, outras despesas e total da nota) impressos
+      já com IBS, CBS e IS, quando os tributos não estão no vProd.
+    - Campos de exibição condicionada (item 4.6): FCP, FCP ST, DIFAL, FCP na UF de destino e
+      retenções monofásicas (ICMS e IBS/CBS) ficam em branco quando não há valor no XML.
+    - Os valores comerciais valem em homologação e, em produção, para emissão a partir de
+      01/01/2027.
+  Por: Daniel de Morais InfoCotidiano
+  Veja: https://www.projetoacbr.com.br/forum/topic/96466-publicada-nota-t%C3%A9cnica-trazendo-regras-transit%C3%B3rias-para-o-danfe-com-os-campos-da-reforma-tribut%C3%A1ria-nota-t%C3%A9cnica-2026010-v110/#comment-631006
+
+18/12/2026
+-- ACBrNFeReportData --
+[-] Corrigido erro de compilação no FPC para ARM 32 bits (arm-android): "Incompatible type
+    for arg no. 1: Got Currency, expected Int64" no rateio do acréscimo comercial entre seguro
+    e outras despesas (TotaisComerciaisNFe). O cálculo passa a ser feito em Double.
+  Por: Daniel de Morais InfoCodidiano
+
+18/12/2026
+-- ACBrNFeWebServices --
+[-] ACBR-10319 - Realizadas alterações visando enviar os eventos e a consulta quando se tratar de 
+    um Contribuinte Exclusivo do IBS/CBS.
+[-] Realizadas alterações visando enviar os eventos de Vinculação de Pagamento e seu Cancelamento para
+    a SEFAZ-Virtual do RS.
+   Por: Italo Giurizzato Junior
+-- ACBrNFCeDANFeFPDF --
+[+] ACBR-10414 - DANFE NFC-e em FPDF adequado às propostas da versão 6.1 do Manual de
+    Especificações Técnicas do DANFE NFC-e QR Code, para a Reforma Tributária:
+    - Novo quadro "TRIBUTOS MERAMENTE INFORMATIVOS", após as formas de pagamento, com os totais
+      de CBS, IBS UF, IBS Município e IS do XML, incluindo os monofásicos. Tributos sem valor
+      não são impressos. O quadro também é impresso no DANFE resumido.
+    - Valores unitários, totais, descontos, frete e acréscimos impressos pelo preço comercial
+      (preço de gôndola), já com IBS, CBS e IS, quando os tributos não estão no vProd.
+    - Valor a Pagar igual ao vNFTot, quando informado.
+    - CBS, IBS e IS de cada item impressos após as linhas de desconto, frete e acréscimo,
+      quando ExibeTotalTributosItem = True (padrão False). Esses valores não somam ao item.
+    - O novo leiaute vale em homologação e, em produção, para emissão a partir de 01/01/2027.
+[-] A linha "(Já incluídos no valor a pagar)" deixa de ser impressa quando o XML não permite
+    confirmar isso: sem o vNFTot e com "sem pagamento", pagamento posterior ou pagamentos que
+    não fecham com o total da nota.
+[-] Os tributos dos itens com indTot = 0 deixam de ser somados aos totais impressos quando os
+    totais de IBS, CBS e IS do XML não incluem esses itens.
+  Por: Victor H Gonzales - Pandaaa e Diego Folieni
+  Veja: https://www.projetoacbr.com.br/forum/topic/96776-acbr-10414publicado-a-versão-61-do-manual-de-especificações-técnicas-do-danfce-com-propostas-para-adequação-a-reforma-tributária/
+
+18/12/2026
+-- ACBrNFeReportData --
+[+] DANFE NF-e modelo 55 no leiaute da Reforma Tributária (NT 2026.010 v1.10), item 4.6:
+    - Novo método ExibeCampoFacultativo: indica se um campo de exibição condicionada tem valor.
+      Sem valor no XML, o campo fica em branco (ex.: FCP, FCP ST, DIFAL e FCP na UF de destino).
+  Por: Daniel de Morais InfoCodidiano
+  
+17/12/2026
+-- ACBrNFe.ValidarRegrasdeNegocio --
+[-] ACBR-10417 - Corrigidas as regras 865, 866 e 869 para usar o vNFTot quando informado, conforme NT 2025.002 v1.60
+   Por: Renato Rubinho
+   Veja: https://www.projetoacbr.com.br/forum/topic/96489-acbr-10417identifiquei-que-a-valida%C3%A7%C3%A3o-da-regra-866-est%C3%A1-utilizando-a-seguinte-compara%C3%A7%C3%A3o/
+
+17/12/2026
+-- ACBrNFeReportData --
+[+] DANFE NF-e modelo 55 no leiaute da Reforma Tributária (NT 2026.010 v1.10), item 4.6:
+    - Novos métodos ExibeICMSMonoReten e ExibeIBSCBSMonoReten: indicam se há retenção monofásica
+      (ICMS e IBS/CBS). Sem retenção, os campos de retenção dos quadros de totais ficam em branco.
+  Por: Daniel de Morais InfoCodidiano
+  
+17/12/2026
+-- ACBrNFeReportData --
+[+] DANFE NF-e modelo 55 no leiaute da Reforma Tributária (NT 2026.010 v1.10), valores comerciais:
+    - Novo método ValorUnitarioTributavel (item 4.8): valor unitário na unidade tributável, calculado
+      a partir do valor total comercial do item quando os valores comerciais se aplicam.
+    - Novo método TotaisComerciaisNFe (itens 4.10 e 4.11): totais comerciais do quadro de totais
+      (produtos, frete, seguro, desconto, outras despesas e total da nota). Seguro e outras despesas
+      separados; desconto sem o ICMS desonerado. Retorna False quando os valores comerciais não se
+      aplicam, e nesse caso são impressos os valores do XML.
+  Por: Daniel de Morais InfoCodidiano
+
+17/12/2026
+-- ACBrNFeReportData --
+[+] DANFE NF-e modelo 55 no leiaute da Reforma Tributária (NT 2026.010 v1.10), colunas dos itens:
+    - Novo método ItemMonofasico (item 4.4): base, alíquota e valor do IBS e da CBS dos itens com
+      tributação monofásica (gIBSCBSMono). Ad Valorem: base em valor e alíquota em %, com IBS UF e
+      IBS Município separados; Ad Rem: base em quantidade e alíquota por unidade, sem "%".
+    - Novo método ItemIS (item 4.5): identifica a parcela Ad Rem do Imposto Seletivo (adRemIS, uTrib
+      e qTrib), que pode coexistir com a Ad Valorem no mesmo item.
+  Por: Daniel de Morais InfoCodidiano
+
+16/12/2026
+-- ACBrNFeNotasFiscais/ACBrNFe.XmlReader --
+[*] ACBR-8556 - TNotasFiscais.LoadFromString (e LoadFromFile/LoadFromStream) passa a carregar o
+    documento XML inteiro com o leitor de XML (USE_ACBr_XMLDOCUMENT) e a localizar as notas pela
+    estrutura do documento. São aceitos somente os leiautes da NF-e: raiz NFe, nfeProc, procNFe ou
+    lote de envio (enviNFe) com uma ou várias NFe. O XMLOriginal de cada nota continua sendo o
+    trecho exato do XML lido.
+    XML válido fora desses leiautes retorna False sem carregar notas, inclusive quando as notas
+    estão dentro de outra raiz ou usam prefixo de namespace (não permitido pela NF-e, Rejeição 404).
+    XML malformado (truncado, vários documentos concatenados etc.) agora gera EACBrNFeException.
+    Novos métodos: TNFeXmlReader.LerNFeNode, TNFeXmlReader.ListarNFe e NotaFiscal.LerXMLNo.
+  Por: Elton Barbosa
+
+16/12/2026
+-- ACBrNFe.JSONWriter/ACBrNFe.JSONReader --
+[+] ACBR-10381 - GerarJSON/LoadFromJSON passam a gravar e ler os grupos gPgtoVinc (pagamentos
+    vinculados), IBSCBS.gEstornoCred, IBSCBS.gCredPresOper (com gIBSCredPres/gCBSCredPres) e
+    IBSCBSTot.gEstornoCred, com as mesmas condições do XML (gPgtoVinc é um array de pagamentos).
+  Por: Elton Barbosa
+
+-- ACBrNFe.JSONWriter/ACBrNFe.JSONReader --
+[-] ACBR-10381 - GerarJSON/LoadFromJSON: corrigida a troca entre pCredPresumido e vCredPresumido na
+    leitura; PIS Outr passa a gravar os valores (antes só o CST), como o XmlWriter; PIS Qtde grava a
+    chave vAliqProd (antes "vAlidProd", ainda aceita na leitura); exporta passa a gravar e ler as
+    tags do leiaute 3.10+ (UFSaidaPais, xLocExporta, xLocDespacho); passam a ser gravados e lidos
+    ide.dPrevEntrega, prod.tpCredPresIBSZFM e IBSCBS.indDoacao.
+  Por: Elton Barbosa
+
+-- ACBrNFe.IniWriter --
+[-] ACBR-10380 - GerarNFeIni: Retirada passa a gravar xNome, CEP, cPais, xPais, fone, email e IE
+    (como a Entrega), e DI.vAFRMM passa a ser gravado também fora da via marítima quando > 0.
+    O INI também passa a ter refDFeAnt, gTribCompraGov e gMono (ver ACBrDFe-change-log, ACBR-10380).
+  Por: Elton Barbosa
+
+-- ACBrNFe.XmlReader/ACBrNFe.IniReader --
+[-] ACBR-10382 - NFref: a leitura do XML preserva o modelo da NF de produtor (refNFP/mod "04", antes
+    lido como "4"), e a leitura do INI do cupom fiscal referenciado (RefECF) passa a aceitar também
+    a chave "modelo", gravada pelo IniWriter ("mod" e "ModECF" continuam com precedência).
+  Por: Elton Barbosa
+
+-- ACBrNFe --
+[-] ACBR-10383 - GravarStream (anexo do EnviarEmailEvento) passa a gerar o evento com as opções do
+    componente (RetirarAcentos, RetirarEspacos, IdentarXML, FormatoAlerta, QuebradeLinha) e a versão
+    do serviço de evento (que também passa a ser usada em verEvento, como no envio), e grava o XML
+    em UTF-8. Antes saía versao="", os acentos eram removidos e, no Delphi, o XML declarado UTF-8
+    era gravado em ANSI.
+  Por: Elton Barbosa
+
+16/12/2026
+-- ACBrNFeReportData --
+[+] Nova unit com a classe TACBrNFeReportData, que centraliza as regras de negócio da impressão do
+    DANFE (NF-e e NFC-e): totais, valores dos itens, troco e os tributos da Reforma Tributária
+    (IBS, CBS e IS). Os geradores de relatório passam a poder apenas ler os valores e cuidar do layout.
+[+] Regras de 2027 aplicadas em homologação e, em produção, para emissão a partir de 01/01/2027.
+[*] As validações da TACBrNFeReportData passam a gerar EACBrDFeReportException em vez de Exception.
+  Por: Victor H Gonzales - Pandaaa
+
+14/12/2026
+-- ACBrECFVirtualNFCe --
+[-] ACBR-10384 - FechaCupomVirtual passa a aceitar os cStat 120 e 150 como NFC-e autorizada.
+    Antes só o 100 era aceito: as demais autorizações geravam "Erro ao enviar Dados da Venda" e,
+    na recuperação após travamento, a nota já autorizada não era reimpressa sem novo envio.
+  Por: Elton Barbosa
+
+-- ACBrNFeDANFEClass --
+[-] ACBR-10384 - ManterProtocolo passa a imprimir o protocolo de autorização em contingência
+    também para os cStat 120 (autorizado com alerta) e 150 (autorizado fora de prazo).
+  Por: Elton Barbosa
+
+-- ACBrNFe.Conversao/ACBrNFe --
+[+] ACBR-10384 - Nova função CStatNFeAutorizada (cStat 100, 120 e 150), usada por
+    TACBrNFe.CstatConfirmada e disponível para os DANFEs, que não têm acesso ao componente.
+  Por: Elton Barbosa
+
+11/12/2026
+-- ACBrNFe.Conversao --
+[*] ACBR-10399 - StrToindBemMovelUsado passa a aceitar "0" como ibmuNenhum (compatibilidade com o
+    TIndicadorEx anterior e com os wrappers da ACBrLib).
+-- ACBrNFe.Classes --
+[*] ACBR-10399 - ATENÇÃO: quebra de compatibilidade (NT 2025.002-RTC v1.60/1.61).
+    - Det[i].Prod.indBemMovelUsado passou de TIndicadorEx (tieNenhum/tieSim/tieNao) para
+      TindBemMovelUsado (ibmuNenhum, ibmuAquisicao, ibmuVenda, ibmuRevenda).
+      No INI/XML o valor "1" passa a significar Aquisição.
+    - Det[i].DFeReferenciado passou a ser uma lista (TDFeReferenciadoCollection).
+      Antes: DFeReferenciado.chaveAcesso := ...; DFeReferenciado.nItem := ...;
+      Agora: with DFeReferenciado.New do begin chaveAcesso := ...; nItem := ...; end;
+    - INI: a lista usa as seções [DFeReferenciadoNNNII] (NNN = item, II = ocorrência).
+      A seção anterior [DFeReferenciadoNNN] continua sendo lida quando a nova não existir.
+    - JSON: DFeReferenciado passou de objeto para array (o objeto anterior continua sendo lido).
+  Por: Alexandre Paula
+
+11/12/2026
+-- ACBrNFe.Classes --
+[-] ACBR-10399 - Corrigido o Assign e o setter de DFeReferenciado, que compartilhavam os itens entre duas listas (liberação dupla).
+-- ACBrNFe.JSONWriter / ACBrNFe.JSONReader --
+[-] ACBR-10399 - DFeReferenciado voltou a ser gerado e lido no JSON, agora como array (chaveAcesso, nItem, indRefPerda).
+  A leitura continua aceitando o formato anterior (objeto único).
+-- Demos --
+[*] ACBR-10399 - Demos Delphi/Lazarus ajustados para indBemMovelUsado (ibmuNenhum) e DFeReferenciado como lista.
+  Por: Alexandre Paula
+
+11/12/2026
+-- ACBrNFe.ValidarRegrasdeNegocio --
+[-] ACBR-10399 - Regra 321: corrigido EListError quando o item não possui DFeReferenciado.
+-- ACBrNFe.XmlReader --
+[-] ACBR-10399 - Corrigida a leitura do grupo gPagAntecipado (BC) da Ide, que lia a tag do CT-e (chDFePagAnt) em vez de refNFe.
+  Por: Alexandre Paula
+
+11/12/2026
+-- Diversos --
+[*] ACBR-10399 - Alterações visando atender os novos campos da NT 2025/002 versão 1.60
+  Por: Italo Giurizzato Junior
+
+07/12/2026
+-- ACBrNFeDANFeESCPOS --
+[-] ACBR-10398 - Corrigida a redução do QRCode a cada impressão do DANFE Simplificado Tipo 2.
+   Por: Daniel de Morais InfoCotidiano
+   Veja: https://www.projetoacbr.com.br/forum/topic/96422-acbr-10398diminui%C3%A7%C3%A3o-do-tamanho-do-qrcode-ap%C3%B3s-cada-impress%C3%A3o-do-danfe-simplificado-tipo-2
+
+04/12/2026
+-- ACBrNFeDANFeFPDFRTC --
+[+] ACBR-10351 - DANFE da Reforma Tributária (FPDF): ExibeCampoDePagamento = eipQuadro passa a imprimir o quadro de pagamentos, como no DANFE clássico.
+   Por: Daniel de Morais InfoCotidiano
+
+04/12/2026
+-- ACBrNFe.XmlWriter.pas --
+[-] ACBR-10225 - Regra N01-10 (Rejeição 161 - emitente sem IE, contribuinte exclusivo do IBS/CBS): o grupo ICMS passa a ser gerado nas exceções da regra, finNFe=4 (Devolução) e tpNFCredito=03 (Retorno por Recusa Total na Entrega ou Não Localização do Destinatário).
+[-] ACBR-10225 - Regra N01-10: a supressão do grupo ICMS passa a valer somente para a NF-e (modelo 55), sem afetar a NFC-e.
+[-] ACBR-10225 - Regra N01-10: a IE do emitente sem dígitos (ex.: só pontuação) passa a ser tratada como não informada, igual à geração da tag emit/IE. A IE "ISENTO" continua sendo tratada como informada.
+[-] ACBR-10225 - Regra N01-10: o grupo ICMSUFDest também deixa de ser gerado quando o emitente não tem IE.
+[-] ACBR-10225 - Regra B25-80 (Rejeição 1001): na NF-e de débito por Pagamento Antecipado (tpNFDebito=06), o grupo ICMS passa a ser gerado somente com o ICMSPrevistoPagtoAntecip (Exceção 4).
+[*] ACBR-10225 - Removido do tratamento do Pagamento Antecipado o teste de tpOperGov=4, que não alterava o resultado: a NF-e com tpOperGov=4 já gera o grupo ICMS pelo fluxo normal.
+  Por: Diego Folieni
+Veja: https://www.projetoacbr.com.br/forum/topic/95946-acbr-10225-altera%C3%A7%C3%A3o-na-fun%C3%A7%C3%A3o-tnfexmlwritergerardetimposto/
+
+03/12/2026
+-- ACBrNFeDANFeFPDFRTC --
+[-] ACBR-10373 - DANFE da Reforma Tributária (FPDF): a orientação retrato/paisagem passa a seguir o mesmo comportamento do DANFE clássico (FPDF).
+   Por: Daniel de Morais InfoCotidiano
+
+03/12/2026
+-- ACBrNFe.EventoClass --
+[*] ACBr 10197 - Inclusão dos enumerados teVinculoPgto e teCancVinculoPgto no case das funções: 
+    getDescEvento e DescricaoTipoEvento.
+  Por: marcelo_idealizesistemas
+-- ACBrNFeXmlWriter, ACBrNFeConfiguracoes --
+[+] Ajuste configuração para considerar o novo valor fggSomentegIBSCBS para a propriedade GerargIBSCBSEgTribSN.
+  Por: Diego Folieni
+
+02/12/2026
+-- ACBrNFe.Conversao/pcnConversaoNFe --
+[*] Removido os tipos: TtpNFCredito e TtpNFCreditoArrayStrings e as funções: tpNFCreditoToStr e
+    StrTotpNFCredito, por ter sido movidas para na unit ACBrDFe.Conversao
+  Por: Italo Giurizzato Junior
+-- ACBrNFeConfiguracoes/ACBrNFe.XmlWriter --
+[*] Alterado o valor padrão da propriedade GerargIBSCBSEgTribSN de fggSempre para
+    fggPelasRegrasNT.
+  Por: Italo Giurizzato Junior
+
+01/12/2026
+-- ACBrNFeConfiguracoes/ACBrNFeNotasFiscais/ACBrNFe.Classes/ACBrNFe.XmlWriter --
+[*] Acrescentado nas propriedades de configuração Geral a propriedade GerarGIBSCBSEgTribSN e 
+    o seu uso para definir se os grupos gIBSCBS e gTribSN vão ser sempre gerados ou não ou
+    se deve ser aplicado as Regras da NT 2026/005.
+[*] Alterado o valor padrão dos campos: CST do ICMS de cst00 para cstVazio, CST do PIS de
+    pis01 para pisVazio e CST do COFINS de cof01 para cofVazio, essa alteração visa permitir
+    que os tributos ICMS, PIS e COFINS possam ser gerados ou não mediante o seu CST.
+  Por: Italo Giurizzato Junior/Diego Foliei
+
 30/11/2026
 -- Diversos --
 [*] ACBr 10300 - Ajustes para mostrar o numero do protocolo quando o status for 120

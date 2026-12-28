@@ -86,6 +86,7 @@ type
     procedure EnviarDados; override;
     procedure FinalizarServico; override;
     function ModeloDFe(const Chave: string): TModeloDF;
+    function ModeloDFServico: TModeloDF; virtual;
 
   public
     constructor Create(AOwner: TACBrDFe); override;
@@ -158,6 +159,7 @@ type
     function GetLote: String;
     function GetRecibo: String;
   protected
+    function ModeloDFServico: TModeloDF; override;
     procedure InicializarServico; override;
     procedure DefinirURL; override;
     procedure DefinirServicoEAction; override;
@@ -211,6 +213,7 @@ type
     function GetRecibo: String;
     function TratarRespostaFinal: Boolean;
   protected
+    function ModeloDFServico: TModeloDF; override;
     procedure InicializarServico; override;
     procedure DefinirURL; override;
     procedure DefinirServicoEAction; override;
@@ -262,6 +265,7 @@ type
 
     FNFeRetorno: TRetConsReciDFe;
   protected
+    function ModeloDFServico: TModeloDF; override;
     procedure InicializarServico; override;
     procedure DefinirServicoEAction; override;
     procedure DefinirURL; override;
@@ -313,6 +317,7 @@ type
 
     procedure SetNFeChave(const AValue: String);
   protected
+    function ModeloDFServico: TModeloDF; override;
     procedure DefinirURL; override;
     procedure DefinirServicoEAction; override;
     procedure DefinirDadosIntegrador; override;
@@ -372,6 +377,7 @@ type
     procedure SetJustificativa(const AValue: String);
     function GerarPathPorCNPJ: String;
   protected
+    function ModeloDFServico: TModeloDF; override;
     procedure DefinirURL; override;
     procedure DefinirServicoEAction; override;
     procedure DefinirDadosIntegrador; override;
@@ -466,11 +472,13 @@ type
     FTpAmb: TACBrTipoAmbiente;
     FCNPJ: String;
     FIE: String;
+    FNotasFiscais: TNotasFiscais;
 
     FEventoRetorno: TRetEventoNFe;
 
     function GerarPathEvento(const ACNPJ: String = ''; const AIE: String = ''): String;
   protected
+    function ModeloDFServico: TModeloDF; override;
     procedure DefinirURL; override;
     procedure DefinirServicoEAction; override;
     procedure DefinirDadosIntegrador; override;
@@ -480,7 +488,8 @@ type
     function GerarMsgLog: String; override;
     function GerarPrefixoArquivo: String; override;
   public
-    constructor Create(AOwner: TACBrDFe; AEvento: TEventoNFe); reintroduce; overload;
+    constructor Create(AOwner: TACBrDFe; AEvento: TEventoNFe;
+      ANotasFiscais: TNotasFiscais); reintroduce; overload;
     destructor Destroy; override;
     procedure Clear; override;
 
@@ -754,6 +763,13 @@ begin
   result := FPConfiguracoesNFe.Geral.ModeloDF;
 end;
 
+{ Modelo usado pelo serviço. As classes filhas que possuem um documento, ou a
+  chave dele, devem sobrescrever. }
+function TNFeWebService.ModeloDFServico: TModeloDF;
+begin
+  Result := FPConfiguracoesNFe.Geral.ModeloDF;
+end;
+
 procedure TNFeWebService.DefinirURL;
 var
   Versao: Double;
@@ -777,7 +793,7 @@ begin
   inherited DefinirDadosIntegrador;
 
   if Assigned(FPDFeOwner.Integrador) then
-    FPDFeOwner.Integrador.NomeComponente := UpperCase(ModeloDFToPrefixo(FPConfiguracoesNFe.Geral.ModeloDF));
+    FPDFeOwner.Integrador.NomeComponente := UpperCase(ModeloDFToPrefixo(ModeloDFServico));
 end;
 
 
@@ -799,7 +815,7 @@ begin
   UsaIntegrador := Assigned(FPDFeOwner.Integrador);
 
   Integrador := Nil;
-  if UsaIntegrador and (FPConfiguracoesNFe.Geral.ModeloDF = moNFe) then
+  if UsaIntegrador and (ModeloDFServico = moNFe) then
   begin
     Integrador := FPDFeOwner.Integrador;
     FPDFeOwner.Integrador := Nil;
@@ -1050,7 +1066,7 @@ var
 begin
   // Alteração visando atender a NT 2023/002 que elimina o envio em Lote de NFC-e
   // a partir de 04/09/2023 - Produção
-  if FPConfiguracoesNFe.Geral.ModeloDF = moNFCe then
+  if ModeloDFServico = moNFCe then
   begin
     Sincrono := True;
 
@@ -1076,6 +1092,14 @@ begin
     FPHeaderElement := ''  //Versão 4.00 não tem o elemento <soap12:Header>
   else
     FPHeaderElement := FOldHeaderElement;
+end;
+
+function TNFeRecepcao.ModeloDFServico: TModeloDF;
+begin
+  if FNotasFiscais.Count > 0 then
+    Result := TACBrNFe(FPDFeOwner).ModeloDFDaNFe(FNotasFiscais.Items[0].NFe)
+  else
+    Result := inherited ModeloDFServico;
 end;
 
 procedure TNFeRecepcao.DefinirURL;
@@ -1120,6 +1144,7 @@ begin
     xUF := CodigoUFparaUF(FcUF);
   end;
 
+  // Se IE estiver vazia assume que o emitente é contribuinte exclusivo do IBS/CBS
   if FNotasFiscais.Count > 0 then
     if FNotasFiscais.Items[0].NFe.Emit.IE = '' then
       xUF := 'SVRS';
@@ -1194,7 +1219,7 @@ var
   vNotas: String;
   indSinc: String;
 begin
-  if (FPLayout = LayNfeAutorizacao) or (FPConfiguracoesNFe.Geral.ModeloDF = moNFCe) or
+  if (FPLayout = LayNfeAutorizacao) or (ModeloDFServico = moNFCe) or
     (FVersaoDF >= ve310) then
     indSinc := '<indSinc>' + IfThen(FSincrono, '1', '0') + '</indSinc>'
   else
@@ -1236,7 +1261,7 @@ begin
 
   VerificarSemResposta;
 
-  if ((FPConfiguracoesNFe.Geral.ModeloDF = moNFCe) or (FVersaoDF >= ve310)) and FSincrono then
+  if ((ModeloDFServico = moNFCe) or (FVersaoDF >= ve310)) and FSincrono then
   begin
     if pos('retEnviNFe', FPRetWS) > 0 then
       AXML := StringReplace(FPRetWS, 'retEnviNFe', 'retConsSitNFe',
@@ -1546,6 +1571,14 @@ begin
 
   if FNFeRetorno.CStat = 104 then  // Lote processado ?
     Result := TratarRespostaFinal;
+end;
+
+function TNFeRetRecepcao.ModeloDFServico: TModeloDF;
+begin
+  if FNotasFiscais.Count > 0 then
+    Result := TACBrNFe(FPDFeOwner).ModeloDFDaNFe(FNotasFiscais.Items[0].NFe)
+  else
+    Result := inherited ModeloDFServico;
 end;
 
 procedure TNFeRetRecepcao.DefinirURL;
@@ -1926,6 +1959,14 @@ begin
   end;
 end;
 
+function TNFeRecibo.ModeloDFServico: TModeloDF;
+begin
+  if FNotasFiscais.Count > 0 then
+    Result := TACBrNFe(FPDFeOwner).ModeloDFDaNFe(FNotasFiscais.Items[0].NFe)
+  else
+    Result := inherited ModeloDFServico;
+end;
+
 procedure TNFeRecibo.DefinirURL;
 var
   xUF: String;
@@ -2119,6 +2160,11 @@ begin
   FNFeChave := NumChave;
 end;
 
+function TNFeConsulta.ModeloDFServico: TModeloDF;
+begin
+  Result := ModeloDFe(FNFeChave);
+end;
+
 procedure TNFeConsulta.DefinirURL;
 var
   VerServ: Double;
@@ -2146,6 +2192,11 @@ begin
   else
     xUF := CodigoUFparaUF(FcUF);
   end;
+
+  // Se IE estiver vazia assume que o emitente é contribuinte exclusivo do IBS/CBS
+  if FNotasFiscais.Count > 0 then
+    if FNotasFiscais.Items[0].NFe.Emit.IE = '' then
+      xUF := 'SVRS';
 
   TACBrNFe(FPDFeOwner).LerServicoDeParams(
     Modelo,
@@ -2177,7 +2228,7 @@ begin
   else
   begin
     if (FPConfiguracoesNFe.WebServices.UFCodigo = 29) and // 29 = BA
-       (FPConfiguracoesNFe.Geral.ModeloDF = moNFe) and
+       (ModeloDFServico = moNFe) and
        (FPConfiguracoesNFe.Geral.VersaoDF = ve310) and (Emissao = teNormal) then
       FPServico := GetUrlWsd + 'NfeConsulta'
     else
@@ -2702,6 +2753,15 @@ begin
   Result := FPConfiguracoesNFe.Arquivos.GetPathInu(CNPJ_Temp, '', Modelo_Temp);
 end;
 
+function TNFeInutilizacao.ModeloDFServico: TModeloDF;
+var
+  Ok: Boolean;
+begin
+  Result := StrToModeloDF(Ok, IntToStr(FModelo));
+  if not Ok then
+    Result := inherited ModeloDFServico;
+end;
+
 procedure TNFeInutilizacao.DefinirURL;
 var
   ok: Boolean;
@@ -3076,11 +3136,13 @@ end;
 
 { TNFeEnvEvento }
 
-constructor TNFeEnvEvento.Create(AOwner: TACBrDFe; AEvento: TEventoNFe);
+constructor TNFeEnvEvento.Create(AOwner: TACBrDFe; AEvento: TEventoNFe;
+  ANotasFiscais: TNotasFiscais);
 begin
   inherited Create(AOwner);
 
   FEvento := AEvento;
+  FNotasFiscais := ANotasFiscais;
 end;
 
 destructor TNFeEnvEvento.Destroy;
@@ -3121,6 +3183,14 @@ begin
   end;
 end;
 
+function TNFeEnvEvento.ModeloDFServico: TModeloDF;
+begin
+  if FEvento.Evento.Count > 0 then
+    Result := ModeloDFe(FEvento.Evento.Items[0].InfEvento.chNFe)
+  else
+    Result := inherited ModeloDFServico;
+end;
+
 procedure TNFeEnvEvento.DefinirURL;
 var
   UF, Modelo : String;
@@ -3149,7 +3219,7 @@ begin
 
   if (FEvento.Evento.Items[0].InfEvento.tpEvento = teEPECNFe) and
      (FPConfiguracoesNFe.WebServices.UFCodigo = 35) and  // Apenas SP tem EPEC para NFCe, pois não permite off-line
-     (FPConfiguracoesNFe.Geral.ModeloDF = moNFCe) then
+     (ModeloDFServico = moNFCe) then
   begin
     FPLayout := LayNFCeEPEC;
   end
@@ -3157,7 +3227,7 @@ begin
   begin
     if not (FEvento.Evento.Items[0].InfEvento.tpEvento in [teCCe,
             teCancelamento, teCancSubst, tePedProrrog1, tePedProrrog2,
-            teCanPedProrrog1, teCanPedProrrog2]) then
+            teCanPedProrrog1, teCanPedProrrog2, teVinculoPgto, teCancVinculoPgto]) then
     begin
       FPLayout := LayNFeEventoAN;
       UF       := 'AN';
@@ -3174,7 +3244,7 @@ begin
         begin
           FPLayout := LayNFeEvento;
 
-          if (FPConfiguracoesNFe.Geral.ModeloDF = moNFe) then
+          if (ModeloDFServico = moNFe) then
             UF := 'SVRS'
           else
             UF := CodigoUFparaUF(ExtrairUFChaveAcesso(FEvento.Evento.Items[0].InfEvento.chNFe));
@@ -3185,7 +3255,7 @@ begin
         teSolicApropCredPres, teDestItemConsPessoal, tePerecPerdaRouboFurtoTranspContratAqu,
         teAceiteDebitoApuracaoNotaCredito, teImobilizacaoItem, teSolicApropCredCombustivel,
         teSolicApropCredBensServicos, teManifPedTransfCredIBSSucessao, teManifPedTransfCredCBSSucessao,
-        teAtualizacaoDataPrevisaoEntrega:
+        teAtualizacaoDataPrevisaoEntrega, teVinculoPgto, teCancVinculoPgto:
         begin
           FPLayout := LayNFeEvento;
           UF := 'SVRS';
@@ -3194,6 +3264,11 @@ begin
   end;
 
   FPURL := '';
+
+  // Se IE estiver vazia assume que o emitente é contribuinte exclusivo do IBS/CBS
+  if FNotasFiscais.Count > 0 then
+    if FNotasFiscais.Items[0].NFe.Emit.IE = '' then
+      UF := 'SVRS';
 
   TACBrNFe(FPDFeOwner).LerServicoDeParams(
     Modelo,
@@ -3760,7 +3835,8 @@ begin
         begin
           EventoEhValido := SSL.Validar(AXMLEvento,
                                         GerarNomeArqSchemaEvento(SchemaEventoNFe,
-                                                             StringToFloatDef(FPVersaoServico, 0)),
+                                                             StringToFloatDef(FPVersaoServico, 0),
+                                                             ModeloDFServico),
                                         FPMsg);
         end;
 
@@ -4586,7 +4662,8 @@ begin
   FConsulta := TNFeConsulta.Create(FACBrNFe, TACBrNFe(FACBrNFe).NotasFiscais);
   FInutilizacao := TNFeInutilizacao.Create(FACBrNFe);
   FConsultaCadastro := TNFeConsultaCadastro.Create(FACBrNFe);
-  FEnvEvento := TNFeEnvEvento.Create(FACBrNFe, TACBrNFe(FACBrNFe).EventoNFe);
+  FEnvEvento := TNFeEnvEvento.Create(FACBrNFe, TACBrNFe(FACBrNFe).EventoNFe,
+                TACBrNFe(FACBrNFe).NotasFiscais);
   FAdministrarCSCNFCe := TAdministrarCSCNFCe.Create(FACBrNFe);
   FDistribuicaoDFe := TDistribuicaoDFe.Create(FACBrNFe);
   FObterDFe := TNFeObterDFe.Create(FACBrNFe);

@@ -44,6 +44,67 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+23/12/2026
+-- ACBrMonitor.lpi, ACBrMonitor.lpr, ACBrMonitor1 --
+[*] ACBR-10550 - Removidas dependências não utilizadas do projeto: lazreportpdfexport (LazReport/PowerPDF) e TurboPowerIPro
+   Por: Elton Barbosa
+
+21/12/2026
+-- DoACBrUnit --
+[-] ACBR-10519 - Comando SetWebService convertia o ambiente pela posição no enumerado (1-Produção configurava Homologação e 2 gerava valor inválido) nos componentes NFe, CTe, MDFe e GNRe.
+   Por: Elton Barbosa
+
+-- DoACBrCTeUnit --
+[-] ACBR-10516 - CTe - Corrigido o comando SetFormaEmissao, que sempre retornava o erro "Forma de Emissão Inválida" e não gravava a forma de emissão.
+   Por: Elton Barbosa
+
+-- ACBrMonitorConfig --
+[-] ACBR-10502 - Valores inválidos (ex.: -1) em FormaEmissaoNFe/CTe/MDFe/GNRe/BPe e Ambiente da seção [WebService] do ACBrMonitor.ini passam a usar o padrão (Normal e Homologação). Antes geravam a exceção "Valor string inválido para TACBrTipoEmissao: 0" ao abrir o Monitor e os componentes ficavam sem configuração.
+   Por: Elton Barbosa
+
+18/12/2026
+-- ACBrCTeConhecimentos --
+[-] ACBR-10502 - Comandos do CTe que recebem INI sem tpAmb passam a usar o ambiente configurado. Antes geravam a exceção "Valor string inválido para TACBrTipoAmbiente: 0" em Produção e geravam o CT-e em Produção quando configurado em Homologação.
+   Por: Elton Barbosa
+
+11/12/2026
+-- Diversos --
+[+] ACBR-9288 - Novo comando eSocial.ListaTiposEvento, que lista o código e o tipo de cada evento do eSocial
+   Por: Renato Rubinho
+
+04/12/2026
+-- ACBrMonitorConsts, DoACBrNFeUnit --
+[-] ACBR-10395 - NFe.SetGerargIBSCBSEgTribSN passa a aceitar o valor 3 = fggSomentegIBSCBS.
+   Por: Daniel de Morais InfoCotidiano
+
+03/12/2026
+-- ACBrMonitor1 --
+[*] Alteração para que GerargIBSCBSegTribSN seja aplicado também para o CTe e o BPe.
+   Por: Diego Folieni
+-- ACBrMonitorConsts, DoACBrNFeUnit --
+[+] ACBR-10372 - Novo método NFe.SetGerargIBSCBSEgTribSN(nTipo) (0 = fggNunca, 1 = fggSempre, 2 = fggPelasRegrasNT) para alterar a configuração GerargIBSCBSEgTribSN.
+   Por: Daniel de Morais InfoCotidiano
+
+02/12/2026
+-- ACBrMonitorConsts, ACBrMonitorConfig, ACBrMonitor1 --
+[+] ACBR-10362 - Disponibilizada a configuração "GerargIBSCBSEgTribSN" (Regras Gerais > Regras Gerar XML NFe / [WebService] GerargIBSCBSEgTribSN: 0=fggNunca, 1=fggSempre, 2=fggPelasRegrasNT) para NFe/NFCe. Padrão 2 (fggPelasRegrasNT).
+   Por: Daniel de Morais InfoCotidiano
+   Veja: https://www.projetoacbr.com.br/forum/topic/96283-tgs-do-simples-nacional/
+
+01/12/2026
+--- Diversos ---
+[+] ACBR-10248 - Implementação da NFeABI no Monitor (NFeABI - Nota Fiscal Eletrônica de Alienação de Bens Imóveis).
+   Por: Renato Rubinho
+
+30/11/2026
+-- ACBrMonitor.hnd --
+[*] Adiciona campos vUnComLiq, vProdLiq e vProdLiqTot nos modelos de INI ( NFe.INI (Reforma Tributária) e NFCe.INI (Reforma Tributária) )
+	Por: Larissa Santos
+[*] ACBR-7014 - Corrige chave chNFeRef nos modelos de INI para cancelamento por substituição do ACBrMonitor e ACBrLib
+	Por: Larissa Santos
+[*] ACBR-7001 - Remoção dos métodos NFE.CriarEnviarNFeSefaz, NFE.CriarNFeSefaz, NFE.AdicionarNFeSefaz e NFE.NFeToTXT da documentação.
+	Por: Larissa Santos
+	
 27/11/2026
 -- ACBrMonitorConsts, DoACBrNFSeUnit --
 [+] ACBR-10178 - Adiciona novo método para consultar os DFes por CNPJCPF e NSU junto ao ambiente nacional.

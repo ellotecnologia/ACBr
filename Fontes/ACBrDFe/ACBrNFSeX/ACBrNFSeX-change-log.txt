@@ -42,6 +42,302 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+23/12/2026
+-- ACBrNFSeXServicos --
+[*] ACBR-105467 - O município de Jandaia do Sul/PR aderiu ao Padrão Nacional
+	Veja: https://www.projetoacbr.com.br/forum/topic/96896-acbrnfsex-jandaia-do-sulpr-4112108-alterar-provedor-de-elotech-para-padr%C3%A3o-nacional/
+	Por: Caviuna Software 
+[*] ACBR-10546 - O município de Lauro de Freitas/BA aderiu ao Padrão Nacional
+	Por: Eduardo Zanon
+-- ACBrNFSeX, ACBrNFSeXConfiguracoes --
+[+] Adiciona família de exceções de configurações inválidas no componente ACBrNFSeX::
+	 EACBrNFSeConfiguracaoInvalidaException, configuração inválida;
+	 EACBrNFSeProvedorNaoDefinidoException, para munícipio sem provedor configurado;
+	 EACBrNFSeCodigoMunicipioIBGEInvalidoException, código IBGE é inválido.
+[+] Lança essas exceçoes quando forem identificadas;
+  Por: doszapro
+-- ACBr.DANFSeX.FPDFPadraoNacional --
+[*] DANFSe FPDF do Padrão Nacional: preenchidos os campos da Tributação Municipal
+    (Município/UF/País da Incidência, Tipo de Imunidade, Suspensão da Exigibilidade,
+    Número do Processo e Benefício Municipal) e a Descrição das Contribuições
+    Sociais Retidas. O campo Exclusões e Reduções da Base de Cálculo do IBS/CBS
+    passa a somar Desconto Incondicionado, vCalcReeRepRes, ISSQN, PIS e COFINS,
+    no mesmo critério do DANFSe Fortes.
+   Por: Juliomar Marchetti
+-- ACBrNFSeXDANFSeRLPadraoNacional --
+[*] DANFSe Fortes do Padrão Nacional: o código de tributação passa a incluir o
+    Código de Tributação do Município. Criadas as funções NN para texto e valor,
+    conforme NT 008 Nota 12 (campo sem informação no XML preenchido com '-'),
+    usadas nos valores da Tributação Municipal, Federal, IBS/CBS e totais da NFS-e.
+   Por: Juliomar Marchetti
+-- ACBrNFSeXDANFSeRLPadraoNacional --
+[-] DANFSe Fortes do Padrão Nacional: corrigida a descrição do serviço cortada quando o relatório é redimensionado antes da impressão
+   Por: Renato Rubinho
+   Veja: https://www.projetoacbr.com.br/forum/topic/96811-libnfse-layout-danfse-v210358-n%C3%A3o-mostra-mais-o-detalhamento-dos-servi%C3%A7os/
+
+22/12/2026
+-- ACBrNFSeXProviderBase.pas --
+[-] Removido a condição que atribuía uma mensagem de Tomador não informado quando o
+    campo RazaoSocial do tomador estava vazio.
+   Por: Italo Giurizzato Junior
+-- Equiplano.Provider --
+[-] ACBR-10521 - As consultas e o cancelamento ainda continua na versão 1, somente o 
+    envio do RPS que mudou para versão 2.
+   Por: Elias Cesar Vieira/Italo Giurizzato Junior
+
+21/12/2026
+-- Diversos --
+[*] ACBR-10479/ACBr-10464 - Migração para versão 1.02 ambiente de produção.
+    Criado o enumerado: lnfsPadraoNacionalv102.
+    Centralizado a leitura do arquivo INI na unit ACBrNFSeX.LerIni
+    Centralizado a escrita do arquivo INI na unit ACBrNFSeX.GravarIni
+    Remoção das procedures de leitura e escrita do arquivo INI das units dos provedores.
+   Por: Italo Giurizzato Junior
+[*] ACBR-10514 - O município de Caieiras/SP aderiu ao Padrão Nacional
+	Por: Eduardo Zanon
+[*] ACBR-10512 - O município de Cajueiro da Praia/PI aderiu ao Padrão Nacional
+	Por: Eduardo Zanon
+[*] ACBR-10483 - Os municípios de Agrolandia/SC e Faxinal dos Guedes/SC aderiram ao Padrão Nacional
+	Veja: https://www.projetoacbr.com.br/forum/topic/95013-atualiza%C3%A7%C3%A3o-municipios-sc/
+	Por: Diogo Loff
+[*] ACBR-10426 - Alteração na URL de produção para o município de João Pessoa/PB
+	Veja: https://www.projetoacbr.com.br/forum/topic/95166-acbr-10426ajustes-no-acbrnfsexservicosini-para-jo%C3%A3o-pessoapb-e-rio-granders/?_rid=124795#findComment-631324
+	Por: Ehdu
+	
+17/12/2026
+[*] ACBR-10491 - O município de Mairipora/SP aderiu ao Padrão Nacional
+	Por: Eduardo Zanon
+	
+16/12/2026
+[*] ACBR-10480 - O município de Lindoia/SP aderiu ao Padrão Nacional
+	Por: Larissa Santos
+[*] ACBR-10468 - Alteração de provedor para o município de Alto Bela Vista/SC, agora é IPM
+	Veja: https://www.projetoacbr.com.br/forum/topic/96591-acbr-10468-alto-bela-vista-sc-provedor-correto/
+	Por: dsky
+[*] ACBR-10449 - Mudança na URL de Produção para o município de Eldorado do Sul/RS
+	Veja: https://www.projetoacbr.com.br/forum/topic/96566-acbr-10449-eldorado-do-sul-rs-troca-de-url/
+	Por: dsky
+[*] ACBR-10422 - Diversos municípios migraram para o Padrão Nacional
+	Veja: https://www.projetoacbr.com.br/forum/topic/96511-acbr-10422cidades-para-alterar-para-padraonacional-no-acbrnfsexservicosini-emiss%C3%B5es-feita-no-regime-normal/
+	Por: Ehdu
+	
+15/12/2026
+-- Centi.GravarXml --
+[*] ACBR-9861 - Incluída uma condição para gerar ou não o campo CodigoNbs.
+   Por: C4Dev
+-- IPM.GravarXml --
+[*] ACBR-9768 - Alterado para opcional o campo pRedutor, atribuir o valor zero caso
+    o campo não deva ser gerado.
+   Por: Centrodata Sistemas/Italo Giurizzato Junior
+-- PadraoNacional.Provider --
+[*] ACBR-9491 - Alteração visando retornar o XML do arquivo na propriedade XmlRetorno.
+   Por: Leandro Vignoto
+-- ACBrNFSeXServicos --
+[*] ACBR-9307 - Para a cidade de Cubatão/SP incluído o a linha: Params=Serie:5|
+   Por: Italo Giurizzato Junior
+-- SilTecnologia.GravarXml --
+[*] ACBR-9307 - Verifica se em Params consta o campo Serie com o valor 5, caso
+    afirmativo altera o valor de TamMinimo para 5.
+   Por: Italo Giurizzato Junior
+-- Giap.GravarXml --
+[*] ACBR-9298 - Incluído o campo codObra e ajustes em outros campos como tamanho e
+    se é obrigatório ou opcional.
+   Por: Dino Rodrigo S. Moreira
+-- Pronim.Provider --
+[+] ACBR-9222 - Implementado o método PrepararObterDANFSE pela chave da NFS-e.
+   Por: Marco Prodata/Italo Giurizzato Junior
+-- ACBrNFSeXConsts/EL.Provider/PadraoNacional.Provider --
+[*] ACBR-102916 - Alterações visando mostrar a mensagem "em processamento ADN nacional" retornada
+    pelo provedor EL.
+   Por: Italo Giurizzato Junior
+
+14/12/2026
+-- ACBrNFSeXServicos --
+[-] ACBR-10426 - Atualiza a URL de homologação do provedor Equiplano.
+   Por: Diego Folieni
+[*] ACBR-10435 - O município de Itai/SP aderiu ao Padrão Nacional
+	Por: Valter Patrick
+[*] ACBR-10427 - Mudança de Provedor no município de Una/BA, de Padrão Nacional para EL
+	Veja: https://www.projetoacbr.com.br/forum/topic/96525-acbr-10427-una-ba-mudan%C3%A7a-no-ini/
+	Por: Cosme Eduardo Zanon
+
+11/12/2026
+-- SigCorp.Provider --
+[*] Remoção de Hint.
+   Por: Italo Giurizzato Junior
+-- ACBrNFSeXServicos --
+[*] ACBR-9767 - Incluída a cidade Alvorada/TO, o provedor é Setfocus.
+   Por: Italo Giurizzato Junior
+-- Diversos --
+[+] ACBR-9767 - Implementado o provedor Setfocus que atende a cidade de Alvorada/TO.
+   Por: Italo Giurizzato Junior
+
+10/12/2026
+-- PadraoNacional.Provider --
+[-] Ajuste visando a correta escolha do nome do arquivo de schema para o padrão nacional e para os provedores de API própria que herdam da classe.
+  Por: Cosme Eduardo Zanon
+  Veja: https://www.projetoacbr.com.br/forum/topic/96549-acbrnfsex-issnet-api-pr%C3%B3pria-bras%C3%ADliadf-erro-de-schema-no-envio-ap%C3%B3s-a-r49674/ 
+
+09/12/2026
+-- ACBrNFSeXServicos --
+[*] ACBR-10418 - O município de Almirante Tamandare/PR aderiu ao Padrão Nacional
+	Por: Baltazar/Valter Patrick
+[*] ACBR-10416 - O município de Santo Antonio do Leverger/MT aderiu ao Padrão Nacional
+	Por: Baltazar
+[*] ACBR-10407 - Migração para o Layout Nacional no município de Nova Venecia/ES
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves
+[*] ACBR-10406 - Inclução provedor EL para o município de Itaguacu/ES
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves/Larissa Santos
+[*] ACBR-10405 - Mudança de provedor para Afonso Claudio/ES, de ISSIntel para EL
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves
+[*] ACBR-10404 - Remoção da chave ConsultarNFSeRps do Params ServicosPadraoNacional no Provedo EL. O provedor utiliza consulta própria
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves
+[*] ACBR-10393 - Inclusão do Provedor Equiplano para o município de Manoel Ribas/PR
+	Veja: https://www.projetoacbr.com.br/forum/topic/96409-acbr-10393-inclus%C3%A3o-do-munic%C3%ADpio-de-manoel-ribas-pr-equiplano/
+	Por: Valmor Moreira
+[*] ACBR-10391 - Alteração de Provedor para o município de Novo Brasil/GO (De Padrão Nacional para Megasoft)
+	Por: Valmor Moreira
+	
+08/12/2026
+-- Diversos --
+[-] Implementa a Release 3 da NT Nº009 adicionando dentre outras alterações a geração do XML da NFS-e e do evento com versão 1.02
+   Por: Cosme Eduardo Zanon
+   Veja: https://www.projetoacbr.com.br/forum/topic/96477-experimental-nt-009-v102-release-3-versao102-condominios-990501-chave-alfanum%C3%A9rica-emitrepres-sem-xsd-oficial-validado-em-5-munic%C3%ADpios/#comment-631148  
+
+07/12/2026
+-- Diversos --
+[*] ACBr-10403 - Trocado o OnlyNumber por RemoverLiteralChave para não remover as letras do CNPJ.
+   Por: Silvio Torres/Italo Giurizzato Junior
+-- Diversos --
+[*] ACBr-10012 - Alterações visando gerar o XML do provedor Sintese com os novos campos da RTC.
+   Por: SupraMAIS
+-- ISSNet.Provider --
+[*] ACBr-10006 - Alteração visando emitir tanto na versão 1.00 quanto na 1.01
+   Por: Italo Giurizzato Junior
+-- Tecnos.GravarXml --
+[*] Os valores do IBS e CBS devem ser gerados com 4 casas decimais.
+    https://www.projetoacbr.com.br/forum/topic/95722-acbr-10187-tecnos-preservar-quatro-casas-decimais-nos-valores-de-ibs-e-cbs/
+   Por: dsky
+-- Diversos --
+[*] Alterado o tipo do campo Cib de Integer para String, uma vez que o CIB da Obra pode ser alfa numérico.
+   Por: fabiosulprog/Sawan/
+-- ACBrNFSeXServicos --
+[*] ACBR-10407 - Migração para o Layout Nacional no município de Nova Venecia/ES
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves
+[*] ACBR-10406 - Inclução provedor EL para o município de Itaguacu/ES
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves/Larissa Santos
+[*] ACBR-10405 - Mudança de provedor para Afonso Claudio/ES, de ISSIntel para EL
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves
+[*] ACBR-10404 - Remoção da chave ConsultarNFSeRps do Params ServicosPadraoNacional no Provedo EL. O provedor utiliza consulta própria
+	Veja: https://www.projetoacbr.com.br/forum/topic/95322-acbr-10038-provedor-el-api-pr%C3%B3pria-consulta-dps-e-urls-cidade-almenara/#comment-630748
+	Por: Patrick Alves
+[*] ACBR-10393 - Inclusão do Provedor Equiplano para o município de Manoel Ribas/PR
+	Veja: https://www.projetoacbr.com.br/forum/topic/96409-acbr-10393-inclus%C3%A3o-do-munic%C3%ADpio-de-manoel-ribas-pr-equiplano/
+	Por: Valmor Moreira
+[*] ACBR-10391 - Alteração de Provedor para o município de Novo Brasil/GO (De Padrão Nacional para Megasoft)
+	Por: Valmor Moreira
+-- ACBrNFSeXServicos --
+[-] Será disponibilizada uma nova URL própria para a NT Nº009, o processo de virada de chave precisou ser revertido.
+   Por: Diego Folieni
+   Veja: https://www.projetoacbr.com.br/forum/topic/96439-esclarecimento-sobre-a-virada-de-chave-em-produ%C3%A7%C3%A3o-das-releases-da-nt-n%C2%BA009-da-nfse-no-padr%C3%A3o-nacional/#comment-630899
+[*] Faz a virada de chave da NT Nº009 no ambiente de produção do padrão nacional.
+   Por: Diego Folieni
+   Veja: https://www.projetoacbr.com.br/forum/topic/96439-esclarecimento-sobre-a-virada-de-chave-em-produ%C3%A7%C3%A3o-das-releases-da-nt-n%C2%BA009-da-nfse-no-padr%C3%A3o-nacional/#comment-630837 
+-- ACBrNFSeXDANFSeRLPadraoNacional.dfm, ACBrNFSeXDANFSeRLPadraoNacional.lfm, ACBrNFSeXDANFSeRLPadraoNacional.pas --
+[-] Corrigido DANFSe em Fortes do Padrão Nacional, para impressão de xTribNac com 1 linha
+   Por: Renato Rubinho
+
+03/12/2026
+-- ACBrNFSeXServicos --
+[+] ACBR-10094 - Incluída a cidade Mortugaba/BA o provedor é Keep.
+   Por: João Antônio
+-- ACBrNFSeXConversao/ACBrNFSeXProviderManager --
+-- Keep.GravarJson/Keep.LerJson/Keep.Provider.pas
+[+] ACBR-10094 - Implementado o provedor Keep que trabalha com Json.
+   Por: João Antônio
+-- ACBrNFSeXServicos --
+[*] ACBR-10088 - Alterações nas URLs da cidade Rio Grande/RS.
+   Por: Marcelo Toller
+-- SigCorp.Provider --
+[+] ACBR-10088 - Implementado o método EnviarEvento e diversos ajustes.
+   Por: Marcelo Toller
+-- Giss.LerXml --
+[+] ACBR-10119 - Incluído o método LerXMLIBSCBSValores visando a leitura dos campos:
+    cLocalidadeIncid, pRedutor e vBC .
+   Por: windsoft
+-- ACBrNFSeXServicos --
+[+] ACBR-10028 - Incluído o Params=* para a cidade Sapiranga/RS
+   Por: dsky
+-- DBSeller.Provider --
+[*] ACBR-10028 - removido os métodos: GerarMsgDadosConsultaporRps para voltar a usar o 
+    gerador herdado de TACBrNFSeProviderABRASFv2.
+   Por: dsky
+-- ACBrNFSeXServicos --
+[+] ACBR-10038 - Incluída a cidade Almenara/MG provedor EL.
+   Por: joaopedrogv
+-- EL.Provider --
+[+] ACBR-10038 - Incluído os métodos: PrepararConsultaNFSeporRps e TratarRetornoConsultaNFSeporRps,
+    alteração no método TratarXmlRetornado por conta do encoding do XML de retorno.
+   Por: joaopedrogv
+-- ACBrNFSeXServicos --
+[*] ACBR-10030 - Inclusão do Params: FormatarItemServicoNaoSeAplica para cidade Terra de Areia/RS.
+   Por: dsky
+-- Tecnos.GravarXml --
+[*] ACBR-10030 - Incluída a regra para preservar o código informado quando o parâmetro estiver configurado.
+   Por: dsky
+-- ACBrNFSeXServicos --
+[*] ACBR-10360 - O município de Pedro Gomes/MS aderiu ao Padrão Nacional
+	Veja: https://discord.com/channels/798697718800318484/801796941813907456/1577379378487361658
+	Por: Bob - Eliseu/Larissa Santos
+[*] ACBR-10358 - O município de Sinop/MT aderiu ao Padrão Nacional
+	Veja: https://discord.com/channels/798697718800318484/801796941813907456/1577379378487361658
+	Por: Bob - Eliseu/Larissa Santos	
+[*] ACBR-10356 - O município de Pouso Redondo/SC aderiu ao Padrão Nacional
+	Por: Bob - Eliseu/Kaci/Dalmark Systems		
+[*] ACBR-10355 - O município de Conceição do Jacuípe/BA aderiu ao Padrão Nacional
+	Veja: https://discord.com/channels/798697718800318484/801796941813907456/1577379378487361658
+	Por: Bob - Eliseu/Larissa Santos	
+[*] ACBR-10354 - O município de Conceição do Jacuípe/BA aderiu ao Padrão Nacional
+	Veja: https://discord.com/channels/798697718800318484/801796941813907456/1577379378487361658
+	Por: Bob - Eliseu/Larissa Santos		
+[*] ACBR-10353 - O município de Caucaia/CE aderiu ao Padrão Nacional
+	Veja: https://discord.com/channels/798697718800318484/801796941813907456/1577379378487361658
+	Por: Bob - Eliseu/Larissa Santos	
+	
+02/12/2026
+-- ACBrNFSeXClass/Equiplano.GravarXml --
+[*] ACBR-10334 - Alterações visando adequar a NT 009 e ao RPS 2.1
+  Por: Italo Giurizzato Junior
+-- ACBrNFSeXServicos --
+[*] Correção da URL de homologação das cidades: Mateus Leme/MG e Pará de Minas/MG.
+  Por: Italo Giurizzato Junior
+[*] Cidades que aderiram o Emissor Nacional.
+  Por: Italo Giurizzato Junior
+
+01/12/2026
+-- ACBrNFSeXServicos --
+[*] ACBR-10347 - O município de Sorriso/MT aderiu ao Padrão Nacional
+	Por: Baltazar
+[*] ACBR-10106 - O município de Caxias do Sul/RS aderiu ao Padrão Nacional
+	Veja: https://www.projetoacbr.com.br/forum/topic/95525-acbr-10106-caxias-do-sulrs-ades%C3%A3o-ao-padr%C3%A3o-nacional-de-nfs-e-p-simples-nacional/
+	Por: Gabriel Bonzanini/Desenv. AT Info Sistemas
+[*] ACBR-9822 - O município de Fortaleza/CE aderiu ao Padrão Nacional
+	Por: Larissa Santos	
+-- ACBrNFSeXLerXml_ABRASFv2/ACBrNFSeXProviderABRASFv2 --
+[*] ACBR-10199 - Correção na grafia da tag para que ocorra corretamente a sua leitura,
+    a grafia correta é ChaveAcessoNacional (a primeira letra de cada palavra em maiúsculo).
+   Por: Cleverton Martins
+-- Centi.GravarXml.pas --
+[*] ACBR-10200 - Alteração visando gerar a tag CodigoMunicipioObra.
+   Por: Diego Reckziegel
+
 30/11/2026
 -- Equiplano.Provider --
 [*] ACBR-10323 - Para o envio a versão tem que ser 2, mas para a consulta continua sendo a versão 1.

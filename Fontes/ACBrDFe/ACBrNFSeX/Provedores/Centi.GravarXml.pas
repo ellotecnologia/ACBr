@@ -191,13 +191,14 @@ begin
 
   Result.AppendChild(AddNode(tcStr, '#1', 'ComplementoObra', 1, 60, 0,
     NFSe.ConstrucaoCivil.Endereco.Complemento, ''));
+
+  Result.AppendChild(AddNode(tcStr, '#1', 'CodigoMunicipioObra', 1, 7, 1,
+    NFSe.ConstrucaoCivil.Endereco.CodigoMunicipio, ''));
 end;
 
 function TNFSeW_Centi202.GerarInfDeclaracaoPrestacaoServico: TACBrXmlNode;
 var
   aNameSpace: string;
-  nodeArray: TACBrXmlNodeArray;
-  i: Integer;
 begin
   aNameSpace := DefinirNameSpaceDeclaracao;
 
@@ -283,7 +284,8 @@ begin
   Result.AppendChild(AddNode(tcStr, '#29', 'ItemListaServico', 1, 8, 0,
                                                         item, DSC_CLISTSERV));
 
-  Result.AppendChild(AddNode(tcStr, '#32', 'CodigoNbs', 12, 12, 0,
+  if NFSe.Servico.CodigoNBS <> '' then
+    Result.AppendChild(AddNode(tcStr, '#32', 'CodigoNbs', 12, 12, 0,
                             PadLeft(NFSe.Servico.CodigoNBS, 9, '0'), DSC_CMUN));
 
   Result.AppendChild(AddNode(tcStr, '#1', 'CodigoINDOP', 6, 6, 0,

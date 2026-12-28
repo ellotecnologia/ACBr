@@ -45,6 +45,34 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+24/12/2026
+-- ACBrBPeBilhetes --
+[-] ACBR-10509 - Corrigida a leitura do INI sem tpAmb, que gerava exceção em Produção e assumia Produção quando configurado em Homologação
+   Por: Renato Rubinho
+
+10/12/2026
+-- ACBrBPeBilhetes/ACBrBPeXmlReader/ACBrBPeXmlWriter --
+[-] ACBR-10433 - Correções visando a leitura e a geração do XML do BP-e e do BP-e TM.
+   Por: ArecoDesenv
+
+03/12/2026
+-- ACBrBPeXmlWriter, ACBrBPeConfiguracoes --
+[+] Ajuste configuração para considerar o novo valor fggSomentegIBSCBS para a propriedade GerargIBSCBSEgTribSN.
+  Por: Diego Folieni 
+
+02/12/2026
+-- ACBrBPeConfiguracoes/ACBrBPeXmlWriter --
+[*] Alterado o valor padrão da propriedade GerargIBSCBSEgTribSN de fggSempre para
+    fggPelasRegrasNT.
+  Por: Italo Giurizzato Junior
+
+01/12/2026
+-- ACBrBPeBilhetes/ACBrBPeConfiguracoes/ACBrBPeXmlWriter --
+[*] Acrescentado nas propriedades de configuração Geral a propriedade GerarGIBSCBSEgTribSN e 
+    o seu uso para definir se os grupos gIBSCBS e gTribSN vão ser sempre gerados ou não ou
+    se deve ser aplicado as Regras da NT 2026/005.
+  Por: Italo Giurizzato Junior/Diego Foliei
+
 25/11/2026
 -- ACBrBPeXmlWriter --
 [*] ACBR-10278 - No BPe TM a tag vTotDFe tem que ser gerada mesmo com o valor zero,

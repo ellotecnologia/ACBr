@@ -282,6 +282,7 @@ type
     VersaoMDFe        : String;
     VersaoCTe         : String;
     VersaoBPe         : String;
+    VersaoNFeABI      : String;
     VersaoeSocial     : String;
     VersaoReinf       : String;
     VersaoDeRE        : String;
@@ -303,6 +304,7 @@ type
     TimeZoneMode      : Integer;
     TimeZoneStr       : String;
     TagRejeicao938    : Integer;
+    GerargIBSCBSEgTribSN : Integer;
     Proxy             : TProxy;
     NFCe              : TNFCeWebService;
     NFe               : TNFe;
@@ -409,11 +411,13 @@ type
     MensagemNFe       : String;
     MensagemMDFe      : String;
     MensagemBPe       : String;
+    MensagemNFeABI    : String;
     MensagemNFSe      : String;
     AssuntoCTe        : String;
     AssuntoNFe        : String;
     AssuntoMDFe       : String;
     AssuntoBPe        : String;
+    AssuntoNFeABI     : String;
     AssuntoNFSe       : String;
   end;
 
@@ -475,6 +479,7 @@ type
     ArquivoWebServicesReinf: String;
     ArquivoWebServicesBPe: String;
     ArquivoWebServicesDeRE: String;
+    ArquivoWebServicesNFeABI: String;
     ArquivoWebServicesNFSe: String;
     ValidarDigest      : Boolean;
     TimeoutWebService  : Integer;
@@ -922,7 +927,15 @@ type
 implementation
 
 uses
-  UtilUnit, StrUtils, ACBrDeRE.Conversao;
+  UtilUnit, StrUtils, ACBrDFe.Conversao, ACBrDeRE.Conversao;
+
+function ValorNaFaixa(AValor, AMinimo, AMaximo, APadrao: Integer): Integer;
+begin
+  if (AValor < AMinimo) or (AValor > AMaximo) then
+    Result := APadrao
+  else
+    Result := AValor;
+end;
 
 { TMonitorConfig }
 
@@ -1145,6 +1158,7 @@ begin
       Ini.Writestring( CSecACBrNFeMonitor, CKeyArquivoWebServiceseSocial, ArquivoWebServiceseSocial );
       Ini.Writestring( CSecACBrNFeMonitor, CKeyArquivoWebServicesReinf, ArquivoWebServicesReinf );
       Ini.Writestring( CSecACBrNFeMonitor, CKeyArquivoWebServicesBPe, ArquivoWebServicesBPe );
+      Ini.Writestring( CSecACBrNFeMonitor, CKeyArquivoWebServicesNFeABI, ArquivoWebServicesNFeABI );
       Ini.Writestring( CSecACBrNFeMonitor, CKeyArquivoWebServicesNFSe, ArquivoWebServicesNFSe );
       Ini.WriteBool( CSecACBrNFeMonitor, CKeyValidarDigest, ValidarDigest );
       Ini.WriteInteger( CSecACBrNFeMonitor, CKeyTimeoutWebService, TimeoutWebService );
@@ -1190,6 +1204,7 @@ begin
       Ini.WriteString( CSecWebService, CKeyVersaoeSocial, VersaoeSocial );
       Ini.WriteString( CSecWebService, CKeyVersaoQRCode, VersaoQRCode );
       Ini.WriteString( CSecWebService, CKeyVersaoBPe, VersaoBPe );
+      Ini.WriteString( CSecWebService, CKeyVersaoNFeABI, VersaoNFeABI );
       Ini.WriteString( CSecWebService, CKeyVersaoGNRe, VersaoGNRe );
       Ini.WriteString( CSecWebService, CKeyVersaoCIOT, VersaoCIOT );
       Ini.WriteInteger( CSecWebService, CKeyFormaEmissaoNFe, FormaEmissaoNFe );
@@ -1207,6 +1222,7 @@ begin
       Ini.WriteString( CSecWebService, CKeyTimeZoneStr, TimeZoneStr );
       Ini.WriteBool( CSecWebService, CKeyCamposFatObrig, CamposFatObrig );
       Ini.WriteInteger( CSecWebService, CKeyTagRejeicao938, TagRejeicao938 );
+      Ini.WriteInteger( CSecWebService, CKeyGerargIBSCBSEgTribSN, GerargIBSCBSEgTribSN );
     end;
 
     with DFe.RespTecnico do
@@ -1274,6 +1290,8 @@ begin
       Ini.WriteString( CSecEmail, CKeyAssuntoMDFe, AssuntoMDFe );
       Ini.WriteString( CSecEmail, CKeyMensagemBPe, MensagemBPe );
       Ini.WriteString( CSecEmail, CKeyAssuntoBPe, AssuntoBPe );
+      Ini.WriteString( CSecEmail, CKeyMensagemNFeABI, MensagemNFeABI );
+      Ini.WriteString( CSecEmail, CKeyAssuntoNFeABI, AssuntoNFeABI );
       Ini.WriteString( CSecEmail, CKeyMensagemNFSe, MensagemNFSe );
       Ini.WriteString( CSecEmail, CKeyAssuntoNFSe, AssuntoNFSe );
     end;
@@ -2005,6 +2023,7 @@ begin
       ArquivoWebServiceseSocial := Ini.ReadString( CSecACBrNFeMonitor, CKeyArquivoWebServiceseSocial, AcertaPath( CACBreSocialServicosIni ) );
       ArquivoWebServicesReinf   := Ini.ReadString( CSecACBrNFeMonitor, CKeyArquivoWebServicesReinf, AcertaPath( CACBrReinfServicosIni ) );
       ArquivoWebServicesBPe     := Ini.ReadString( CSecACBrNFeMonitor, CKeyArquivoWebServicesBPe, AcertaPath( CACBrBPeServicosIni ) );
+      ArquivoWebServicesNFeABI  := Ini.ReadString( CSecACBrNFeMonitor, CKeyArquivoWebServicesNFeABI, AcertaPath( CACBrNFeABIServicosIni ) );
       ArquivoWebServicesNFSe    := Ini.ReadString( CSecACBrNFeMonitor, CKeyArquivoWebServicesNFSe, AcertaPath( CACBrNFSeServicosIni ) );
       ValidarDigest             := Ini.ReadBool( CSecACBrNFeMonitor, CKeyValidarDigest, ValidarDigest );
       TimeoutWebService         := Ini.ReadInteger( CSecACBrNFeMonitor, CKeyTimeoutWebService, TimeoutWebService );
@@ -2050,6 +2069,7 @@ begin
       VersaoDeRE                := Ini.ReadString( CSecWebService, CKeyVersaoDeRE, VersaoDeREToStr(High(TVersaoDeRE)) );
       VersaoQRCode              := Ini.ReadString( CSecWebService, CKeyVersaoQRCode, CvalueVersaoQRCode );
       VersaoBPe                 := Ini.ReadString( CSecWebService, CKeyVersaoBPe, VersaoBPe );
+      VersaoNFeABI              := Ini.ReadString( CSecWebService, CKeyVersaoNFeABI, VersaoNFeABI );
       VersaoGNRe                := Ini.ReadString( CSecWebService, CKeyVersaoGNRe, VersaoGNRe );
       VersaoCIOT                := Ini.ReadString( CSecWebService, CKeyVersaoCIOT, VersaoCIOT );
       FormaEmissaoNFe           := Ini.ReadInteger( CSecWebService, CKeyFormaEmissaoNFe, DFe.Impressao.Geral.FormaEmissao );
@@ -2058,6 +2078,13 @@ begin
       FormaEmissaoMDFe          := Ini.ReadInteger( CSecWebService, CKeyFormaEmissaoMDFe, DFe.Impressao.Geral.FormaEmissao );
       FormaEmissaoBPe           := Ini.ReadInteger( CSecWebService, CKeyFormaEmissaoBPe, DFe.Impressao.Geral.FormaEmissao );
       Ambiente                  := Ini.ReadInteger( CSecWebService, CKeyAmbiente, Ambiente);
+      // Valores fora da faixa (ex.: -1 de INIs antigos) geram excecao ao configurar os componentes
+      FormaEmissaoNFe           := ValorNaFaixa(FormaEmissaoNFe, 0, Ord(High(TACBrTipoEmissao)), 0);
+      FormaEmissaoCTe           := ValorNaFaixa(FormaEmissaoCTe, 0, Ord(High(TACBrTipoEmissao)), 0);
+      FormaEmissaoGNRe          := ValorNaFaixa(FormaEmissaoGNRe, 0, Ord(High(TACBrTipoEmissao)), 0);
+      FormaEmissaoMDFe          := ValorNaFaixa(FormaEmissaoMDFe, 0, Ord(High(TACBrTipoEmissao)), 0);
+      FormaEmissaoBPe           := ValorNaFaixa(FormaEmissaoBPe, 0, Ord(High(TACBrTipoEmissao)), 0);
+      Ambiente                  := ValorNaFaixa(Ambiente, 0, 1, 1);
       UF                        := Ini.ReadString( CSecWebService, CKeyUF, UF);
       AjustarAut                := Ini.ReadBool( CSecWebService, CKeyAjustarAut, AjustarAut);
       Aguardar                  := Ini.ReadString( CSecWebService, CKeyAguardar, Aguardar);
@@ -2067,6 +2094,7 @@ begin
       TimeZoneStr               := Ini.ReadString( CSecWebService, CKeyTimeZoneStr, TimeZoneStr);
       CamposFatObrig            := Ini.ReadBool( CSecWebService, CKeyCamposFatObrig, True);
       TagRejeicao938            := Ini.ReadInteger( CSecWebService, CKeyTagRejeicao938, TagRejeicao938 );
+      GerargIBSCBSEgTribSN      := Ini.ReadInteger( CSecWebService, CKeyGerargIBSCBSEgTribSN, GerargIBSCBSEgTribSN );
     end;
 
     with DFe.WebService.Proxy do
@@ -2095,6 +2123,8 @@ begin
       AssuntoMDFe               := Ini.ReadString( CSecEmail, CKeyAssuntoMDFe, AssuntoMDFe);
       MensagemBPe               := Ini.ReadString( CSecEmail, CKeyMensagemBPe, MensagemBPe );
       AssuntoBPe                := Ini.ReadString( CSecEmail, CKeyAssuntoBPe, AssuntoBPe);
+      MensagemNFeABI            := Ini.ReadString( CSecEmail, CKeyMensagemNFeABI, MensagemNFeABI );
+      AssuntoNFeABI             := Ini.ReadString( CSecEmail, CKeyAssuntoNFeABI, AssuntoNFeABI);
       MensagemNFSe              := Ini.ReadString( CSecEmail, CKeyMensagemNFSe, MensagemNFSe );
       AssuntoNFSe               := Ini.ReadString( CSecEmail, CKeyAssuntoNFSe, AssuntoNFSe);
     end;
@@ -2846,6 +2876,7 @@ begin
     ArquivoWebServiceseSocial := AcertaPath( 'ACBreSocialServicos.ini' );
     ArquivoWebServicesReinf   := AcertaPath( 'ACBrReinfServicos.ini' );
     ArquivoWebServicesBPe     := AcertaPath( 'ACBrBPeServicos.ini' );
+    ArquivoWebServicesNFeABI  := AcertaPath( 'ACBrNFeABIServicos.ini' );
     ArquivoWebServicesNFSe    := AcertaPath( 'ACBrNFSeXServicos.ini' );
     ValidarDigest             := True;
     TimeoutWebService         := 15;
@@ -2887,6 +2918,7 @@ begin
     VersaoDeRE                := VersaoDeREToStr(High(TVersaoDeRE)); // sempre a versao mais recente
     VersaoQRCode              := '0';
     VersaoBPe                 := '1.00';
+    VersaoNFeABI              := '1.00';
     VersaoGNRe                := '1.00';
     VersaoCIOT                := '5.00';
     FormaEmissaoNFe           := 0;
@@ -2904,6 +2936,7 @@ begin
     TimeZoneStr               := '';
     CamposFatObrig            := True;
     TagRejeicao938            := 0;
+    GerargIBSCBSEgTribSN      := 2;  // fggPelasRegrasNT
   end;
 
   with DFe.WebService.Proxy do
@@ -2932,6 +2965,8 @@ begin
     AssuntoMDFe               := '';
     MensagemBPe               := '';
     AssuntoBPe                := '';
+    MensagemNFeABI            := '';
+    AssuntoNFeABI             := '';
     MensagemNFSe              := '';
     AssuntoNFSe               := '';
   end;

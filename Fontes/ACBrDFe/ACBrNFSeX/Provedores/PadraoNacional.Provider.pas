@@ -118,6 +118,7 @@ type
     function TrocaEscapeporConchete(const aXml: string): string;
   public
     function GetSchemaPath: string; override;
+    function VersaoXMLAmbiente: string;
 
     function RegimeEspecialTributacaoToStr(const t: TnfseRegimeEspecialTributacao): string; override;
     function StrToRegimeEspecialTributacao(out ok: boolean; const s: string): TnfseRegimeEspecialTributacao; override;
@@ -429,6 +430,15 @@ var
         NumNFSe := ObterConteudoTag(ANode.Childrens.FindAnyNs('nNFSe'), tcStr);
         DataAut := ObterConteudoTag(ANode.Childrens.FindAnyNs('dhProc'), tcDatHor);
 
+        if (codVerif = '') or (StrToInt64Def(NumNFSe, 0) <= 0) or (DataAut <= 0) or
+          not (StrToIntDef(ObterConteudoTag(ANode.Childrens.FindAnyNs('cStat'), tcInt), 0) in [100, 101, 102, 103, 107]) then
+        begin
+          AErro := Response.Erros.New;
+          AErro.Codigo := Cod203;
+          AErro.Descricao := ACBrStr(Desc203);
+          Exit;
+        end;
+
         ANode := ANode.Childrens.FindAnyNs('DPS');
         ANode := ANode.Childrens.FindAnyNs('infDPS');
         NumDps := ObterConteudoTag(ANode.Childrens.FindAnyNs('nDPS'), tcStr);
@@ -456,6 +466,8 @@ var
     end;
   end;
 begin
+  Response.Sucesso := False;
+
   if Response.ArquivoRetorno = '' then
   begin
     AErro := Response.Erros.New;
@@ -477,17 +489,29 @@ begin
       if Response.idNota = '' then
         Response.idNota := Document.AsString['idDps'];
 
+      if Response.Erros.Count > 0 then Exit;
+
       Response.Link := Document.AsString['chaveAcesso'];
       NFSeXml := Document.AsString['nfseXmlGZipB64'];
+
+      if NFSeXml = '<em processamento adn nacional>' then
+      begin
+        AErro := Response.Erros.New;
+        AErro.Codigo := Cod216;
+        AErro.Descricao := ACBrStr(Desc216);
+        Exit
+      end;
 
       if (NFSeXml <> '') and (Pos('<', NFSeXml) = 0) then
       begin
         NFSeXml := DeCompress(DecodeBase64(NFSeXml));
-
         NFSeXml := TrocaEscapeporConchete(NFSeXml);
-
-        LerNFSe(NFSeXml);
       end;
+
+      if NFSeXml <> '' then
+        LerNFSe(NFSeXml);
+
+      Response.Sucesso := (Response.Erros.Count = 0);
     except
       on E:Exception do
       begin
@@ -738,7 +762,7 @@ begin
     end;
 
     xEvento := '<pedRegEvento xmlns="' + ConfigMsgDados.EnviarEvento.xmlns +
-                           '" versao="' + ConfigWebServices.VersaoAtrib + '">' +
+                           '" versao="' + VersaoXMLAmbiente + '">' +
                  '<infPedReg ' + IdAttr + '>' +
                    '<tpAmb>' + IntToStr(tpAmb) + '</tpAmb>' +
                    '<verAplic>' + verAplic + '</verAplic>' +
@@ -1118,6 +1142,8 @@ begin
             AErro.Descricao := ACBrStr(Desc203);
             Exit
           end;
+
+          AResumo.XmlRetorno := ArquivoXml;
 
           if TipoDoc = 'NFSE' then
           begin
@@ -1533,7 +1559,18 @@ procedure TACBrNFSeProviderPadraoNacional.ValidarSchema(
 begin
   if aMetodo in [tmGerar, tmEnviarEvento] then
   begin
+    if Pos('DPS_v', ConfigSchemas.GerarNFSe) = 1 then
+      ConfigSchemas.GerarNFSe := 'DPS_v' + VersaoXMLAmbiente + '.xsd';
+
+    if Pos('pedRegEvento_v', ConfigSchemas.EnviarEvento) = 1 then
+      ConfigSchemas.EnviarEvento := 'pedRegEvento_v' + VersaoXMLAmbiente + '.xsd';
+
     inherited ValidarSchema(Response, aMetodo);
+  end
+  else
+  begin
+    if aMetodo = tmConsultarLinkNFSe then
+      inherited ValidarSchema(Response, aMetodo);
   end;
 end;
 
@@ -1570,9 +1607,32 @@ begin
   end;
 end;
 
+function TACBrNFSeProviderPadraoNacional.VersaoXMLAmbiente: string;
+var
+  Ok: Boolean;
+  xVersaoNT: string;
+begin
+  if TACBrNFSeX(FAOwner).Configuracoes.WebServices.Ambiente = taProducao then
+    xVersaoNT := ConfigWebServices.Producao.VersaoNT
+  else
+    xVersaoNT := ConfigWebServices.Homologacao.VersaoNT;
+
+  Result := VersaoNTPadraoNacionalToVersaoXML(
+              StrToVersaoNTPadraoNacional(Ok, xVersaoNT),
+              VersaoNFSeToStr(TACBrNFSeX(FAOwner).Configuracoes.Geral.Versao));
+end;
+
 function TACBrNFSeProviderPadraoNacional.GetSchemaPath: string;
+var
+  xVersao: string;
 begin
   Result := inherited GetSchemaPath;
+
+  xVersao := VersaoNFSeToStr(TACBrNFSeX(FAOwner).Configuracoes.Geral.Versao);
+
+  if VersaoXMLAmbiente <> xVersao then
+    Result := PathWithDelim(ExtractFilePath(ExcludeTrailingPathDelimiter(Result)) +
+                            VersaoXMLAmbiente);
 
   if TACBrNFSeX(FAOwner).Configuracoes.WebServices.Ambiente = taProducao then
     Result := Result + 'Producao'

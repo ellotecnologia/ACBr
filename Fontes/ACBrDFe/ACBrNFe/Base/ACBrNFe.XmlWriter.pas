@@ -57,6 +57,7 @@ type
     FCamposFatObrigatorios: boolean;
     FForcarGerarTagRejeicao938: TForcarGeracaoTag;
     FForcarGerarTagRejeicao906: TForcarGeracaoTag;
+    FGerargIBSCBSEgTribSN: TGerargIBSCBSEgTribSN;
 
   public
     property AjustarTagNro: boolean read FAjustarTagNro write FAjustarTagNro;
@@ -70,6 +71,7 @@ type
     // ForcarGerarTagRejeicao938 (NT 2018.005 v 1.20) -> Campo-Seq: N12-81 e N12a-50 | Campos: N26, N26a, N26b
     property ForcarGerarTagRejeicao938: TForcarGeracaoTag read FForcarGerarTagRejeicao938 write FForcarGerarTagRejeicao938;
     property ForcarGerarTagRejeicao906: TForcarGeracaoTag read FForcarGerarTagRejeicao906 write FForcarGerarTagRejeicao906;
+    property GerargIBSCBSEgTribSN: TGerargIBSCBSEgTribSN read FGerargIBSCBSEgTribSN write FGerargIBSCBSEgTribSN;
   end;
 
   { TNFeXmlWriter }
@@ -92,6 +94,7 @@ type
     FtpEmis: TACBrTipoEmissao;
     FpGerarGrupoIBSCBSTot: Boolean;
     FpGerarGrupoICMS: Boolean;
+    FpGerarGrupoICMSUFDest: Boolean;
     FpGerarGrupoPIS: Boolean;
     FpGerarGrupoCOFINS: Boolean;
 
@@ -105,6 +108,8 @@ type
     function GerarRefECF(const i: integer): TACBrXmlNode;
     function GerarEmit: TACBrXmlNode;
     function GerarEmitEnderEmit: TACBrXmlNode;
+    function GerargIdentificacaoAdicional(gIdentificacaoAdicional: TgIdentificacaoAdicional): TACBrXmlNode;
+    function GerargContranotaPR: TACBrXmlNode;
     function GerarAvulsa: TACBrXmlNode;
     function GerarDest: TACBrXmlNode;
     function GerarDestEnderDest(var UF: string): TACBrXmlNode;
@@ -126,6 +131,9 @@ type
     function GerarDetProdCombCIDE(const i: integer): TACBrXmlNode;
     function GerarDetProdCombencerrante(const i: integer): TACBrXmlNode;
     function GerarDetProdCombencerranteOrigComb(const i: integer): TACBrXmlNodeArray;
+    function GerarDetProdidentProd(const i: integer): TACBrXmlNode;
+    function GerargPagAntecipadoItem(const i: integer): TACBrXmlNode;
+    function GerargRefNFe(const i: integer): TACBrXmlNodeArray;
 
     function GerarDetProdCombICMS(const i: integer): TACBrXmlNode;
     function GerarDetProdCombICMSInter(const i: integer): TACBrXmlNode;
@@ -224,6 +232,7 @@ begin
   Opcoes.CamposFatObrigatorios := True;
   Opcoes.FForcarGerarTagRejeicao938 := fgtNunca;
   Opcoes.FForcarGerarTagRejeicao906 := fgtNunca;
+  Opcoes.FGerargIBSCBSEgTribSN := fggSomentegIBSCBS;
 
   FNFe := AOwner;
 end;
@@ -294,6 +303,7 @@ begin
   // Propriedades criadas para definir se os grupos ICMS, PIS e COFINS devem
   // ou não ser gerados.
   FpGerarGrupoICMS := True;
+  FpGerarGrupoICMSUFDest := True;
   FpGerarGrupoPIS := True;
   FpGerarGrupoCOFINS := True;
 
@@ -304,12 +314,64 @@ begin
 
   // O grupo ICMS não deve ser gerado quando o Contribuinte for Exclusivo do IBS/CBS
   // neste caso ele não tem Inscrição Estadual
-  if Trim(NFe.Emit.IE) = '' then
-    FpGerarGrupoICMS := False;
+  if ModeloDF = moNFe then
+  begin
+    if (Trim(OnlyNumber(NFe.Emit.IE)) = '') and
+       (Trim(NFe.Emit.IE) <> 'ISENTO') and
+       (NFe.Ide.finNFe <> fnDevolucao) and
+       (NFe.Ide.tpNFCredito <> tcRetorno) then
+    begin
+      FpGerarGrupoICMS := False;
+      FpGerarGrupoICMSUFDest := False;
+    end;
+  end;
 
+  DataEmissao := NFe.Ide.dEmi;
   tpNFDebito := NFe.Ide.tpNFDebito;
 
+  case TNFeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN of
+    fggNunca:
+      begin
+        GerargIBSCBS := False;
+        GerargIBSSN := False;
+        GerargCBSSN := False;
+      end;
+    fggSempre:
+      begin
+        GerargIBSCBS := True;
+        GerargIBSSN := True;
+        GerargCBSSN := True;
+      end;
+    fggSomentegIBSCBS:
+      begin
+        GerargIBSCBS := True;
+        GerargIBSSN := False;
+        GerargCBSSN := False;
+      end;
+  else
+    begin
+      GerargIBSCBS := not ((NFe.Emit.CRT in [crtSimplesNacional]) and
+                           (NFe.Emit.tpRegimeIBSCBS = trNenhum));
+
+      GerargIBSSN :=
+        ((NFe.Emit.CRT = crtSimplesNacional) and
+         (NFe.Emit.tpRegimeIBSCBS = trNenhum)) or
+        ((NFe.Emit.CRT = crtRegimeNormal) and
+         (NFe.Emit.tpRegimeIBSCBS = trNormalPendenteCRT1SemRegimeRegular));
+
+      GerargCBSSN :=
+        ((NFe.Emit.CRT in [crtSimplesNacional, crtSimplesExcessoReceita]) and
+         (NFe.Emit.tpRegimeIBSCBS = trNenhum)) or
+        ((NFe.Emit.CRT = crtRegimeNormal) and
+         (NFe.Emit.tpRegimeIBSCBS in [trNormalPendenteCRT1SemRegimeRegular,
+                                      trNormalPendenteCRT2SemRegimeRegular]));
+    end;
+  end;
+
   ListaDeAlertas.Clear;
+
+  if (TNFeXmlWriterOptions(Opcoes).GerargIBSCBSEgTribSN in [fggNunca, fggSempre])then
+    ListaDeAlertas.Add('GerargIBSCBSEgTribSN: os valores fggNunca e fggSempre estão obsoletos. Use fggPelasRegrasNT ou fggSomentegIBSCBS');
 
   FpUsar_tcDe4 := (NFe.infNFe.Versao >= 3.10);
 
@@ -615,7 +677,10 @@ begin
 
   // Reforma Tributária
   Result.AppendChild(Gerar_gCompraGov(NFe.Ide.gCompraGov));
-  Result.AppendChild(Gerar_gPagAntecipado(NFe.Ide.gPagAntecipado));
+  {
+   O grupo BC não deve mais ser preenchido (conforme regra de validação BC01-10).
+  }
+//  Result.AppendChild(Gerar_gPagAntecipado(NFe.Ide.gPagAntecipado));
 end;
 
 function TNFeXmlWriter.GerarIdeNFref: TACBrXmlNodeArray;
@@ -785,6 +850,13 @@ begin
 
   Result.AppendChild(AddNode(tcStr, 'C22', 'ISUFEmit', 8, 9, 0,
                                               NFe.Emit.ISUFEmit, DSC_ISUFEMIT));
+
+  if (OnlyNumber(NFe.Emit.gIdentificacaoAdicional.CPFAdicional) <> '') or
+     (OnlyCPFCNPJAlphaNum(NFe.Emit.gIdentificacaoAdicional.CNPJAdicional) <> '') then
+    Result.AppendChild(GerargIdentificacaoAdicional(NFe.Emit.gIdentificacaoAdicional));
+
+  if (ModeloDF = moNFe) and (NFe.Emit.gContranotaPR.cIndOpCN <> iocnNenhum) then
+    Result.AppendChild(GerargContranotaPR);
 end;
 
 function TNFeXmlWriter.GerarEmitEnderEmit: TACBrXmlNode;
@@ -820,6 +892,35 @@ begin
     NFe.Emit.enderEmit.xPais, DSC_XPAIS));
   Result.AppendChild(AddNode(tcStr, 'C16', 'fone', 06, 14, 0,
     OnlyNumber(NFe.Emit.enderEmit.fone), DSC_FONE));
+end;
+
+function TNFeXmlWriter.GerargIdentificacaoAdicional(
+  gIdentificacaoAdicional: TgIdentificacaoAdicional): TACBrXmlNode;
+var
+  lCPF, lCNPJ: string;
+begin
+  lCPF := OnlyNumber(gIdentificacaoAdicional.CPFAdicional);
+  lCNPJ := OnlyCPFCNPJAlphaNum(gIdentificacaoAdicional.CNPJAdicional);
+  if (lCPF <> '') and (lCNPJ <> '') then
+      wAlerta('C24', 'CPFAdicional e CNPJ Adicional', 'Nao preencher os dois, somente um', ERR_MSG_INVALIDO);
+
+  Result := FDocument.CreateElement('gIdentificacaoAdicional');
+
+  if lCPF <> '' then
+    Result.AppendChild(AddNode(tcStr, 'C24', 'CPFAdicional', 11, 11, 1,
+                                                                lCPF, DSC_CPF))
+  else
+  if lCNPJ <> '' then
+    Result.AppendChild(AddNode(tcStr, 'C25', 'CNPJAdicional', 14, 14, 1,
+                                                              lCNPJ, DSC_CNPJ));
+end;
+
+function TNFeXmlWriter.GerargContranotaPR: TACBrXmlNode;
+begin
+  Result := FDocument.CreateElement('gContranotaPR');
+
+  Result.AppendChild(AddNode(tcStr, 'C27', 'cIndOpCN', 1, 1, 1,
+                 cIndOpCNToStr(NFe.Emit.gContranotaPR.cIndOpCN), DSC_CINDOPCN));
 end;
 
 function TNFeXmlWriter.GerarAvulsa: TACBrXmlNode;
@@ -926,6 +1027,13 @@ begin
   Result.AppendChild(AddNode(tcStr, 'E18a', 'IM', 01, 15, 0, NFe.Dest.IM, DSC_IM));
   Result.AppendChild(AddNode(tcStr, 'E19', 'email', 01, 60, 0,
     NFe.Dest.Email, DSC_EMAIL));
+
+  Result.AppendChild(AddNode(tcStr, 'E20', 'cCIBObra', 12, 12, 0,
+                                              NFe.Dest.cCIBObra, DSC_CCIBOBRA));
+
+  if (OnlyNumber(NFe.Dest.gIdentificacaoAdicional.CPFAdicional) <> '') or
+     (OnlyCPFCNPJAlphaNum(NFe.Dest.gIdentificacaoAdicional.CNPJAdicional) <> '') then
+    Result.AppendChild(GerargIdentificacaoAdicional(NFe.Dest.gIdentificacaoAdicional));
 end;
 
 function TNFeXmlWriter.GerarDestEnderDest(var UF: string): TACBrXmlNode;
@@ -1144,7 +1252,8 @@ end;
 
 function TNFeXmlWriter.GerarDet: TACBrXmlNodeArray;
 var
-  i: integer;
+  nodeArray: TACBrXmlNodeArray;
+  i, j: integer;
 begin
   SetLength(Result, NFe.Det.Count);
   for i := 0 to NFe.Det.Count - 1 do
@@ -1166,7 +1275,13 @@ begin
     Result[i].AppendChild(AddNode(tcDe2, 'V01', 'vItem', 01, 15, 0,
                                                   NFe.Det[i].vItem, DSC_VITEM));
 
-    Result[i].AppendChild(Gerar_DFeReferenciado(NFe.Det[i].DFeReferenciado));
+    nodeArray := Gerar_DFeReferenciadoLista(NFe.Det[i].DFeReferenciado);
+    for j := 0 to NFe.Det[i].DFeReferenciado.Count - 1 do
+    begin
+      Result[i].AppendChild(nodeArray[j]);
+    end;
+
+    Result[i].AppendChild(GerargPagAntecipadoItem(i));
   end;
 
   if NFe.Det.Count > 990 then
@@ -1249,6 +1364,10 @@ begin
     TpCredPresIBSZFMToStr(NFe.Det[i].Prod.tpCredPresIBSZFM), DSC_TPCREDPRESIBSZFM));
   Result.AppendChild(AddNode(tcStr, 'I06', 'EXTIPI', 02, 03, 0,
     NFe.Det[i].Prod.EXTIPI, DSC_EXTIPI));
+
+  Result.AppendChild(AddNode(tcStr, 'I07', 'nDPI', 15, 15, 0,
+                                               NFe.Det[i].Prod.nDPI, DSC_NDPI));
+
   Result.AppendChild(AddNode(tcEsp, 'I08', 'CFOP', 04, 04, 1,
     OnlyNumber(NFe.Det[i].Prod.CFOP), DSC_CFOP));
   Result.AppendChild(AddNode(tcStr, 'I09', 'uCom', 01, 06, 1,
@@ -1303,9 +1422,9 @@ begin
       indTotToStr(NFe.Det[i].Prod.IndTot), DSC_INDTOT));
 
   // Reforma Tributária
-  if (NFe.infNFe.Versao >= 4) and (NFe.Det[i].Prod.indBemMovelUsado = tieSim) then
+  if (NFe.infNFe.Versao >= 4) and (NFe.Det[i].Prod.indBemMovelUsado <> ibmuNenhum) then
     Result.AppendChild(AddNode(tcStr, 'I17c', 'indBemMovelUsado', 1, 1, 1,
-      TIndicadorExToStr(NFe.Det[i].Prod.indBemMovelUsado), DSC_INDBEMMOVELUSADO));
+      indBemMovelUsadoToStr(NFe.Det[i].Prod.indBemMovelUsado), DSC_INDBEMMOVELUSADO));
 
   Result.AppendChild(AddNode(tcStr, 'I17d', 'cAtivSN', 2, 2, 0,
                            cAtivSNToStr(NFe.Det[i].Prod.cAtivSN), DSC_CATIVSN));
@@ -1357,6 +1476,8 @@ begin
   if trim(NFe.Det[i].Prod.nRECOPI) <> '' then
     if not ValidaRECOPI(NFe.Det[i].Prod.nRECOPI) then
       wAlerta('L109', 'nRECOPI', DSC_NRECOPI, ERR_MSG_INVALIDO);
+
+  Result.AppendChild(GerarDetProdidentProd(i));
 end;
 
 function TNFeXmlWriter.GerarDetProdDI(const i: integer): TACBrXmlNodeArray;
@@ -1834,6 +1955,71 @@ begin
     wAlerta('LA18', 'origComb', '', ERR_MSG_MAIOR_MAXIMO + '30');
 end;
 
+function TNFeXmlWriter.GerarDetProdidentProd(const i: integer): TACBrXmlNode;
+var
+  j: Integer;
+begin
+  Result := nil;
+
+  if (NFe.Det[i].Prod.identProd.tpIdentProd <> tipNenhum) or
+     (NFe.Det[i].Prod.identProd.cIdentProdLista.Count > 0) or
+     (NFe.Det[i].Prod.identProd.indAutomotor <> tieNenhum) then
+  begin
+    Result := FDocument.CreateElement('identProd');
+
+    Result.AppendChild(AddNode(tcStr, 'LC02', 'tpIdentProd', 02, 02, 0,
+     tpIdentProdToStr(NFe.Det[i].Prod.identProd.tpIdentProd), DSC_TPIDENTPROD));
+
+    for j := 0 to NFe.Det[i].Prod.identProd.cIdentProdLista.Count -1 do
+    begin
+      Result.AppendChild(AddNode(tcStr, 'LC03', 'cIdentProd', 02, 50, 0,
+        NFe.Det[i].Prod.identProd.cIdentProdLista[j].cIdentProd, DSC_CIDENTPROD));
+    end;
+
+    Result.AppendChild(AddNode(tcStr, 'LC04', 'indAutomotor', 01, 01, 0,
+     TIndicadorExToStr(NFe.Det[i].Prod.identProd.indAutomotor), DSC_INDAUTOMOTOR));
+  end;
+end;
+
+function TNFeXmlWriter.GerargPagAntecipadoItem(const i: integer): TACBrXmlNode;
+var
+  nodeArray: TACBrXmlNodeArray;
+  j: Integer;
+begin
+  Result := nil;
+
+  if NFe.Det[i].gPagAntecipado.gRefNFe.count > 0 then
+  begin
+    Result := FDocument.CreateElement('gPagAntecipado');
+
+    nodeArray := GerargRefNFe(i);
+
+    for j := 0 to NFe.Det[i].gPagAntecipado.gRefNFe.Count - 1 do
+    begin
+      Result.AppendChild(nodeArray[j]);
+    end;
+  end;
+end;
+
+function TNFeXmlWriter.GerargRefNFe(const i: integer): TACBrXmlNodeArray;
+var
+  j: integer;
+begin
+  Result := nil;
+  SetLength(Result, NFe.Det[i].gPagAntecipado.gRefNFe.Count);
+
+  for j := 0 to NFe.Det[i].gPagAntecipado.gRefNFe.Count - 1 do
+  begin
+    Result[j] := FDocument.CreateElement('gRefNFe');
+
+    Result[j].AppendChild(AddNode(tcStr, 'VD03', 'refNFe', 44, 44, 1,
+                                  NFe.Det[i].gPagAntecipado.gRefNFe[j].refNFe));
+  end;
+
+  if NFe.Det[i].gPagAntecipado.gRefNFe.Count > 99 then
+    wAlerta('VD02', 'gRefNFe', '', ERR_MSG_MAIOR_MAXIMO + '99');
+end;
+
 function TNFeXmlWriter.GerarDetProdCombICMS(const i: integer): TACBrXmlNode;
 begin
   Result := FDocument.CreateElement('ICMSComb');
@@ -1886,17 +2072,26 @@ begin
   Result.AppendChild(AddNode(tcDe2, 'M02', 'vTotTrib', 01, 15, 0,
     NFe.Det[i].Imposto.vTotTrib, DSC_VTOTTRIB));
 
-  { NT 2025.002 v1.40 - Validação B25-80 / Rejeição 1001:
+  { NT 2025.002 - Validação B25-80 / Rejeição 1001:
     "NF-e com finalidade de débito ou crédito somente para IBS/CBS"
 
     Regra: se finNFe = crédito/débito OU tpOperGov = 2-Recebimento do
     pagamento, NÃO informar ICMS/ISSQN/IPI/II/PIS/PISST/COFINS/COFINSST/
-    ICMSUFDest/impostoDevol no item - EXCETO quando:
+    ICMSUFDest/impostoDevol no item.
+
+    Exceção 1: a regra não se aplica para
       tpNFCredito = 03-Retorno por Recusa Total/Não Localização do Destinatário
       tpNFCredito = 04-Redução de valores
       tpNFCredito = 06-Retorno por recusa parcial na entrega
-      tpNFDebito  = 06-Pagamento Antecipado - Incluido pela versão 1.51 da NT.
       tpNFDebito  = 07-Perda em estoque
+    Exceções para tpNFDebito = 06-Pagamento Antecipado (incluídas pela
+    versão 1.51 da NT), tratadas no ramo "else if" abaixo:
+      Exceção 2: permite PIS, PISST, COFINS e COFINSST em NF-e com data de
+                 emissão em 2026 (o ano de emissão ainda não é verificado);
+      Exceção 3: permite IPI;
+      Exceção 4: permite somente o grupo ICMS/ICMSPrevistoPagtoAntecip, por
+                 isso o ICMS só é gerado quando CST = cstICMSPrevisto.
+
     A versão anterior desta condição só tratava tpNFCredito=03 (tcRetorno)
     e não considerava tpNFDebito nenhuma exceção, causando XML inconsistente
     (ICMSTot mantém os totais, mas o item perde o detalhamento de ICMS/PIS/
@@ -1904,7 +2099,7 @@ begin
   if ((not (nfe.Ide.finNFe in [fnCredito, fnDebito]) and
        (nfe.Ide.gCompraGov.tpOperGov <> togRecebimentoPag))
       or (nfe.Ide.tpNFCredito in [tcRetorno, tcReducaoValores, tcRetornoRecusaParcial])
-      or (nfe.Ide.tpNFDebito in [tdPerdaEmEstoque, tdPagamentoAntecipado])) then
+      or (nfe.Ide.tpNFDebito in [tdPerdaEmEstoque, tdPagamentoAntecipado, tdRetornoRecusaParcial])) then
   begin
     if ((not (nfe.Ide.finNFe in [fnCredito, fnDebito]) and
         (nfe.Ide.gCompraGov.tpOperGov <> togRecebimentoPag)) or
@@ -1925,10 +2120,10 @@ begin
         Result.AppendChild(GerarDetImpostoII(i));
       end;
     end
-    else if ((nfe.Ide.finNFe = fnDebito) and (nfe.Ide.tpNFDebito = tdPagamentoAntecipado)) or
-      (nfe.Ide.gCompraGov.tpOperGov = togRecebimentoPagFornecPosterior) then
+    else if (nfe.Ide.finNFe = fnDebito) and (nfe.Ide.tpNFDebito = tdPagamentoAntecipado) then
     begin
-      Result.AppendChild(GerarDetImpostoICMS(i));
+      if NFe.Det[i].Imposto.ICMS.CST = cstICMSPrevisto then
+        Result.AppendChild(GerarDetImpostoICMS(i));
       Result.AppendChild(GerarDetImpostoIPI(i));
     end;
 
@@ -2015,7 +2210,8 @@ var
 begin
   Result := nil;
 
-  if not FpGerarGrupoICMS then
+  if (not FpGerarGrupoICMS) or ((NFe.Det[i].Imposto.ICMS.CST = cstVazio) and
+     (NFe.Emit.CRT in [crtRegimeNormal, crtSimplesExcessoReceita])) then
     Exit;
 
   Result := FDocument.CreateElement('ICMS');
@@ -2061,8 +2257,8 @@ begin
           begin
             xmlNode.AppendChild(AddNode(tcDe2, 'N15', 'pRedAdRem',
               01, 05, 1, NFe.Det[i].Imposto.ICMS.pRedAdRem, DSC_PREDADREM));
-            xmlNode.AppendChild(AddNode(tcStr, 'N33b', 'motRedAdRem', 
-			  01, 01, 1, motRedAdRemToStr(nfe.Det[i].Imposto.ICMS.motRedAdRem), DSC_MOTREDADREM));
+            xmlNode.AppendChild(AddNode(tcStr, 'N33b', 'motRedAdRem',
+              01, 01, 1, motRedAdRemToStr(nfe.Det[i].Imposto.ICMS.motRedAdRem), DSC_MOTREDADREM));
           end;
         end;
 
@@ -3133,7 +3329,7 @@ var
 begin
   Result := nil;
 
-  if not FpGerarGrupoPIS then
+  if (not FpGerarGrupoPIS) or (NFe.Det[i].Imposto.PIS.CST = pisVazio) then
     Exit;
 
   if (NFe.Ide.modelo <> 55) and ((NFe.Det[i].Imposto.PIS.vBC = 0) and
@@ -3303,7 +3499,7 @@ var
 begin
   Result := nil;
 
-  if not FpGerarGrupoCOFINS then
+  if (not FpGerarGrupoCOFINS) or (NFe.Det[i].Imposto.COFINS.CST = cofVazio) then
     Exit;
 
   if (NFe.Ide.modelo <> 55) and ((NFe.Det[i].Imposto.COFINS.vBC = 0) and
@@ -3547,46 +3743,49 @@ end;
 
 function TNFeXmlWriter.GerarDetImpostoICMSUFDest(const i: integer): TACBrXmlNode;
 begin
-  Result := FDocument.CreateElement('ICMSUFDest');
-  Result.AppendChild(AddNode(tcDe2, 'NA03', 'vBCUFDest', 01, 15, 1,
-    NFe.Det[i].Imposto.ICMSUFDest.vBCUFDest, DSC_VBCUFDEST));
-  if (NFe.infNFe.Versao >= 4) then
+  if FpGerarGrupoICMSUFDest then
   begin
-    // tags marcadas novamente como obrigatórias por algumas SEFAZ ainda não terem implantado os schemas da NT 2016.002 v. 1.50
-    // Result.AppendChild(AddNode(tcDe2, 'NA04', 'vBCFCPUFDest', 01, 15, 0, NFe.Det[i].Imposto.ICMSUFDest.vBCFCPUFDest, DSC_VBCUFDEST));
-    // Result.AppendChild(AddNode(FormatoValor4ou2, 'NA05', 'pFCPUFDest', 01, IIf(FpUsar_tcDe4,07,05), 0, NFe.Det[i].Imposto.ICMSUFDest.pFCPUFDest, DSC_PFCPUFDEST));
-    Result.AppendChild(AddNode(tcDe2, 'NA04', 'vBCFCPUFDest', 01, 15,
-      1, NFe.Det[i].Imposto.ICMSUFDest.vBCFCPUFDest, DSC_VBCUFDEST));
-    Result.AppendChild(AddNode(FormatoValor4ou2, 'NA05',
-      'pFCPUFDest', 01, IfThen(FpUsar_tcDe4, 07, 05), 1, NFe.Det[i].Imposto.ICMSUFDest.pFCPUFDest,
-      DSC_PFCPUFDEST));
-  end
-  else
-    Result.AppendChild(AddNode(FormatoValor4ou2, 'NA05',
-      'pFCPUFDest', 01, IfThen(FpUsar_tcDe4, 07, 05), 1, NFe.Det[i].Imposto.ICMSUFDest.pFCPUFDest,
-      DSC_PFCPUFDEST));
-  Result.AppendChild(AddNode(FormatoValor4ou2, 'NA07',
-    'pICMSUFDest', 01, IfThen(FpUsar_tcDe4, 07, 05), 1, NFe.Det[i].Imposto.ICMSUFDest.pICMSUFDest,
-    DSC_PICMSUFDEST));
-  // Alterado para ficar em conformidade com o novo Schema
-  Result.AppendChild(AddNode(tcDe2, 'NA09', 'pICMSInter', 01, 05,
-    1, NFe.Det[i].Imposto.ICMSUFDest.pICMSInter, DSC_PICMSINTER));
-  Result.AppendChild(AddNode(FormatoValor4ou2, 'NA11',
-    'pICMSInterPart', 01, IfThen(FpUsar_tcDe4, 07, 05), 1,
-    NFe.Det[i].Imposto.ICMSUFDest.pICMSInterPart, DSC_PICMSINTERPART));
-  if (NFe.infNFe.Versao >= 4) then
-    // tag marcada novamente como obrigatória por algumas SEFAZ ainda não terem implantado os schemas da NT 2016.002 v. 1.50
-    // Result.AppendChild(AddNode(tcDe2, 'NA13', 'vFCPUFDest', 01, 15, 0, NFe.Det[i].Imposto.ICMSUFDest.vFCPUFDest, DSC_VFCPUFDEST))
-    Result.AppendChild(AddNode(tcDe2, 'NA13', 'vFCPUFDest', 01, 15,
-      1, NFe.Det[i].Imposto.ICMSUFDest.vFCPUFDest, DSC_VFCPUFDEST))
-  else
-    Result.AppendChild(AddNode(tcDe2, 'NA13', 'vFCPUFDest', 01, 15,
-      1, NFe.Det[i].Imposto.ICMSUFDest.vFCPUFDest, DSC_VFCPUFDEST));
-  Result.AppendChild(AddNode(tcDe2, 'NA15', 'vICMSUFDest', 01, 15,
-    1, NFe.Det[i].Imposto.ICMSUFDest.vICMSUFDest, DSC_VICMSUFDEST));
-  Result.AppendChild(AddNode(tcDe2, 'NA17', 'vICMSUFRemet', 01, 15,
-    1, NFe.Det[i].Imposto.ICMSUFDest.vICMSUFRemet, DSC_VICMSUFREMET));
-
+    Result := FDocument.CreateElement('ICMSUFDest');
+    Result.AppendChild(AddNode(tcDe2, 'NA03', 'vBCUFDest', 01, 15, 1,
+      NFe.Det[i].Imposto.ICMSUFDest.vBCUFDest, DSC_VBCUFDEST));
+    if (NFe.infNFe.Versao >= 4) then
+    begin
+      // tags marcadas novamente como obrigatórias por algumas SEFAZ ainda não terem implantado os schemas da NT 2016.002 v. 1.50
+      // Result.AppendChild(AddNode(tcDe2, 'NA04', 'vBCFCPUFDest', 01, 15, 0, NFe.Det[i].Imposto.ICMSUFDest.vBCFCPUFDest, DSC_VBCUFDEST));
+      // Result.AppendChild(AddNode(FormatoValor4ou2, 'NA05', 'pFCPUFDest', 01, IIf(FpUsar_tcDe4,07,05), 0, NFe.Det[i].Imposto.ICMSUFDest.pFCPUFDest, DSC_PFCPUFDEST));
+      Result.AppendChild(AddNode(tcDe2, 'NA04', 'vBCFCPUFDest', 01, 15,
+        1, NFe.Det[i].Imposto.ICMSUFDest.vBCFCPUFDest, DSC_VBCUFDEST));
+      Result.AppendChild(AddNode(FormatoValor4ou2, 'NA05',
+        'pFCPUFDest', 01, IfThen(FpUsar_tcDe4, 07, 05), 1, NFe.Det[i].Imposto.ICMSUFDest.pFCPUFDest,
+        DSC_PFCPUFDEST));
+    end
+    else
+      Result.AppendChild(AddNode(FormatoValor4ou2, 'NA05',
+        'pFCPUFDest', 01, IfThen(FpUsar_tcDe4, 07, 05), 1, NFe.Det[i].Imposto.ICMSUFDest.pFCPUFDest,
+        DSC_PFCPUFDEST));
+    Result.AppendChild(AddNode(FormatoValor4ou2, 'NA07',
+      'pICMSUFDest', 01, IfThen(FpUsar_tcDe4, 07, 05), 1, NFe.Det[i].Imposto.ICMSUFDest.pICMSUFDest,
+      DSC_PICMSUFDEST));
+    // Alterado para ficar em conformidade com o novo Schema
+    Result.AppendChild(AddNode(tcDe2, 'NA09', 'pICMSInter', 01, 05,
+      1, NFe.Det[i].Imposto.ICMSUFDest.pICMSInter, DSC_PICMSINTER));
+    Result.AppendChild(AddNode(FormatoValor4ou2, 'NA11',
+      'pICMSInterPart', 01, IfThen(FpUsar_tcDe4, 07, 05), 1,
+      NFe.Det[i].Imposto.ICMSUFDest.pICMSInterPart, DSC_PICMSINTERPART));
+    if (NFe.infNFe.Versao >= 4) then
+      // tag marcada novamente como obrigatória por algumas SEFAZ ainda não terem implantado os schemas da NT 2016.002 v. 1.50
+      // Result.AppendChild(AddNode(tcDe2, 'NA13', 'vFCPUFDest', 01, 15, 0, NFe.Det[i].Imposto.ICMSUFDest.vFCPUFDest, DSC_VFCPUFDEST))
+      Result.AppendChild(AddNode(tcDe2, 'NA13', 'vFCPUFDest', 01, 15,
+        1, NFe.Det[i].Imposto.ICMSUFDest.vFCPUFDest, DSC_VFCPUFDEST))
+    else
+      Result.AppendChild(AddNode(tcDe2, 'NA13', 'vFCPUFDest', 01, 15,
+        1, NFe.Det[i].Imposto.ICMSUFDest.vFCPUFDest, DSC_VFCPUFDEST));
+    Result.AppendChild(AddNode(tcDe2, 'NA15', 'vICMSUFDest', 01, 15,
+      1, NFe.Det[i].Imposto.ICMSUFDest.vICMSUFDest, DSC_VICMSUFDEST));
+    Result.AppendChild(AddNode(tcDe2, 'NA17', 'vICMSUFRemet', 01, 15,
+      1, NFe.Det[i].Imposto.ICMSUFDest.vICMSUFRemet, DSC_VICMSUFREMET));
+  end else
+    Result := nil;
 end;
 
 function TNFeXmlWriter.GerarTotal: TACBrXmlNode;

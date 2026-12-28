@@ -158,7 +158,6 @@ uses
   ACBrUtil.FilesIO,
   ACBrUtil.XMLHTML,
   ACBrCIOT,
-  pcnGerador,
   pcnLeitor;
 
 { TCIOTWebService }
@@ -635,7 +634,9 @@ begin
         end;
       end;
   else //ieFrete
-    URL_WSDL := 'http://schemas.ipc.adm.br/efrete/pefV2/';
+    FPMimeType := 'text/xml; charset=utf-8';
+    FPSoapVersion := 'soap';
+
     FPSoapEnvelopeAtributtes := 'xmlns:' + FPSoapVersion + '="http://schemas.xmlsoap.org/soap/envelope/" ';
 
     case FContratos.Items[0].CIOT.Integradora.Operacao of
@@ -679,6 +680,7 @@ begin
                                       'xmlns:obj1="http://schemas.ipc.adm.br/efrete/objects"';
         end;
 
+      opConsultarSituacaoTransportador,
       opObterCodigoIOT:
         begin
           Servico := 'http://schemas.ipc.adm.br/efrete/pefV2/';
@@ -817,7 +819,8 @@ begin
           Acao      := 'AdicionarViagem';
 
           FPSoapEnvelopeAtributtes := FPSoapEnvelopeAtributtes +
-                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"';
+                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"' +
+                ' xmlns:obj2="http://schemas.ipc.adm.br/efrete/pef/objects"';
         end;
 
       opAdicionarPagamento:
@@ -827,7 +830,8 @@ begin
           Acao      := 'AdicionarPagamento';
 
           FPSoapEnvelopeAtributtes := FPSoapEnvelopeAtributtes +
-                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"';
+                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"' +
+                ' xmlns:obj2="http://schemas.ipc.adm.br/efrete/pef/objects"';
         end;
 
       opCancelarPagamento:
@@ -845,6 +849,15 @@ begin
 
           FPSoapEnvelopeAtributtes := FPSoapEnvelopeAtributtes +
                 ' xmlns:enc="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"';
+        end;
+
+      opConsultarSituacaoTransportador:
+        begin
+          FPArqEnv  := 'ped-ConsultaSituacaoTransportador';
+          FPArqResp := 'res-ConsultaSituacaoTransportador';
+          Acao      := 'ConsultaSituacaoTransportador';
+          FPSoapEnvelopeAtributtes := FPSoapEnvelopeAtributtes +
+             ' xmlns:cons="http://schemas.ipc.adm.br/efrete/pef/ObterVinculoParaTransporteObjects"';
         end;
 
       opConsultarTipoCarga:
@@ -1041,6 +1054,16 @@ begin
     else
       FPMsg := FRetornoEnvio.RetEnvio.Sucesso + CRLF +
                FRetornoEnvio.RetEnvio.ProtocoloServico;
+  end;
+
+  if FPConfiguracoesCIOT.Geral.Integradora = iANTT then
+  begin
+    if (FRetornoEnvio.RetEnvio.Sucesso <> 'true') and (Trim(FRetornoEnvio.RetEnvio.Codigo) = '') and (Trim(FRetornoEnvio.RetEnvio.Mensagem) = '') then
+    begin
+      FPMsg := 'HTTP: ' + IntToStr(FPDFeOwner.SSL.HTTPResultCode) + CRLF + 'URL: ' + FPURL + CRLF + 'Retorno ANTT: ' + UTF8ToNativeString(FPRetWS);
+      if Trim(FPRetWS) = '' then
+        FPMsg := FPMsg + 'Sem conteudo na resposta.';
+    end;
   end;
 
   Result := (FRetornoEnvio.RetEnvio.Sucesso = 'true');
